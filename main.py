@@ -530,7 +530,7 @@ def cache_aside_get(key: str, ttl_seconds: int, loader_fn) -> tuple[Any, str]:
 
 _MASTER_KEY_FILE = DATA_DIR / ".master.key"
 _ENC_PREFIX = "enc:v1:"
-_SETTINGS_SECRET_KEYS = ("khqrpay_api_key", "telegram_bot_token", "smtp_password", "turnstile_secret_key")
+_SETTINGS_SECRET_KEYS = ("khqrpay_api_key", "telegram_bot_token", "smtp_password", "turnstile_secret_key", "bay2game_api_key")
 
 def _get_encryption_subkeys() -> tuple[bytes, bytes]:
     raw_secret = (os.environ.get("DATA_ENCRYPTION_KEY") or "").strip()
@@ -684,6 +684,7 @@ for _env_k, _set_k in (
     ("SMTP_PASSWORD", "smtp_password"),
     ("TURNSTILE_SITE_KEY", "turnstile_site_key"),
     ("TURNSTILE_SECRET_KEY", "turnstile_secret_key"),
+    ("BAY2GAME_API_KEY", "bay2game_api_key"),
 ):
     if not settings.get(_set_k) and os.environ.get(_env_k):
         settings[_set_k] = os.environ[_env_k]
@@ -1386,6 +1387,111 @@ def save_coupons(): save_json(COUPONS_PATH, coupons)
 def save_reviews(): save_json(REVIEWS_PATH, reviews)
 def save_wallet_tx(): save_json(WALLET_TX_PATH, wallet_transactions)
 def save_flash_sale(): save_json(FLASH_SALE_PATH, flash_sale)
+
+BAY2GAME_PATH = DATA_DIR / "bay2game.json"
+BAY2GAME_BASE_URL = "https://api.bay2game.xyz/api"
+bay2game_data: Dict[str, Any] = load_json(BAY2GAME_PATH, {
+    "categories": [],
+    "products": [],
+    "enabled_games": {},
+    "last_sync": None
+})
+def save_bay2game(): save_json(BAY2GAME_PATH, bay2game_data)
+
+_bay2game_inflight_orders: set[str] = set()
+
+def _get_bay2game_api_key() -> str:
+    return _decrypt_secret(str(settings.get("bay2game_api_key") or os.environ.get("BAY2GAME_API_KEY") or "")).strip()
+
+async def _bay2game_request(endpoint: str, payload: Optional[Dict[str, Any]] = None, method: str = "POST") -> Dict[str, Any]:
+    api_key = _get_bay2game_api_key()
+    if not api_key:
+        return {"status": "error", "ok": False, "message": "Bay2Game API Key is not configured."}
+    url = f"{BAY2GAME_BASE_URL}/{endpoint.lstrip('/')}"
+    data = dict(payload or {})
+    data["api_key"] = api_key
+    try:
+        async with httpx.AsyncClient(timeout=20.0) as client:
+            if method.upper() == "GET":
+                res = await client.get(url, params=data)
+            else:
+                res = await client.post(url, json=data)
+            try:
+                j = res.json()
+            except Exception:
+                return {"status": "error", "ok": False, "message": f"Invalid JSON from Bay2Game (HTTP {res.status_code})"}
+            if isinstance(j, dict):
+                return j
+            return {"status": "success", "ok": True, "data": j}
+    except Exception as e:
+        return {"status": "error", "ok": False, "message": f"Bay2Game connection error: {e}"}
+
+def _is_insufficient_balance_msg(msg: str) -> bool:
+    low = str(msg or "").lower()
+    return any(k in low for k in ("insufficient", "balance", "not enough", "credit", "fund", "money", "wallet", "លុយ", "មិនគ្រប់"))
+
+async def fulfill_bay2game_order(order: Dict[str, Any], is_reorder: bool = False) -> Dict[str, Any]:
+    """Send paid order to Bay2Game API with strict anti-duplicate protection."""
+    oid = str(order.get("order_id") or "")
+    if not oid:
+        return {"ok": False, "error": "Missing order_id"}
+
+    # Anti-duplicate protection: never send twice if already ordered or currently in-flight
+    if order.get("bay2game_ordered") is True or order.get("bay2game_order_id"):
+        return {"ok": False, "duplicate": True, "error": f"Order {oid} already sent to Bay2Game (ID: {order.get('bay2game_order_id')})."}
+    if oid in _bay2game_inflight_orders:
+        return {"ok": False, "duplicate": True, "error": f"Order {oid} is currently being processed. Please wait."}
+
+    _bay2game_inflight_orders.add(oid)
+    try:
+        pkg_id = order.get("package_id")
+        pkg = next((p for p in packages if p.get("id") == pkg_id), None)
+        b2g_product_id = (pkg or {}).get("bay2game_product_id") or order.get("bay2game_product_id") or pkg_id
+        player_id = str(order.get("player_id") or "").strip()
+        zone_id = str(order.get("zone_id") or order.get("server_id") or "").strip()
+
+        payload: Dict[str, Any] = {
+            "product_id": b2g_product_id,
+            "player_id": player_id,
+            "user_id": player_id,
+            "reference_id": oid,
+            "order_id": oid,
+        }
+        if zone_id:
+            payload["zone_id"] = zone_id
+            payload["server_id"] = zone_id
+
+        res = await _bay2game_request("create_order", payload, method="POST")
+        status_str = str(res.get("status") or "").lower()
+        is_ok = res.get("ok") is True or status_str in ("success", "ok", "completed", "pending", "processing")
+        b2g_oid = res.get("order_id") or (res.get("data") or {}).get("order_id") or res.get("trx_id") or ""
+
+        if is_ok and (b2g_oid or status_str in ("success", "ok", "completed")):
+            order["bay2game_ordered"] = True
+            order["bay2game_order_id"] = str(b2g_oid or f"B2G-{oid}")
+            order["bay2game_status"] = "ordered"
+            order["bay2game_error"] = ""
+            order["delivered"] = True
+            order["status"] = "completed"
+            order["step"] = "completed"
+            save_orders()
+            return {"ok": True, "bay2game_order_id": order["bay2game_order_id"], "response": res}
+
+        err_msg = str(res.get("message") or res.get("error") or "Bay2Game order failed")
+        if _is_insufficient_balance_msg(err_msg):
+            order["bay2game_ordered"] = False
+            order["bay2game_status"] = "insufficient_balance"
+            order["bay2game_error"] = err_msg
+            save_orders()
+            return {"ok": False, "insufficient_balance": True, "error": err_msg}
+
+        order["bay2game_ordered"] = False
+        order["bay2game_status"] = "failed"
+        order["bay2game_error"] = err_msg
+        save_orders()
+        return {"ok": False, "error": err_msg}
+    finally:
+        _bay2game_inflight_orders.discard(oid)
 
 def is_flash_sale_active() -> bool:
     """Returns True if Flash Sale is currently enabled and within active time window."""
@@ -9650,12 +9756,19 @@ async def create_order(request: Request):
                     "paid": True,
                     "delivered": auto_del,
                     "created_at": now.isoformat(),
+                    "provider": pkg.get("provider") or game_data.get("provider") or "",
+                    "bay2game_product_id": pkg.get("bay2game_product_id") or "",
+                    "zone_id": _sanitize_plain(body.get("zone_id") or "", 40),
                     "label": "Payment confirmed via Wallet & items delivered" if auto_del else "Payment confirmed via Wallet. Processing delivery…"
                 }
 
                 orders.insert(0, new_order)
                 if len(orders) > 500: orders[:] = orders[:500]
-                if auto_del:
+                if new_order.get("provider") == "bay2game":
+                    new_order["status"] = "pending"
+                    new_order["delivered"] = False
+                    asyncio.create_task(fulfill_bay2game_order(new_order))
+                elif auto_del:
                     try:
                         deduct_inventory_on_deliver(new_order)
                     except Exception as eInv:
@@ -9744,6 +9857,9 @@ async def create_order(request: Request):
             "payment_url": payment_url,
             "aba_deeplink": aba_deeplink,
             "qr_url": qr_url,
+            "provider": pkg.get("provider") or game_data.get("provider") or "",
+            "bay2game_product_id": pkg.get("bay2game_product_id") or "",
+            "zone_id": _sanitize_plain(body.get("zone_id") or "", 40),
             "label": "Waiting for KHQR payment…"
         }
 
@@ -9840,22 +9956,29 @@ async def get_order_status(order_id: str, request: Request):
                                     save_wallet_tx()
                             order["label"] = f"Wallet successfully topped up (+${float(order['amount']):.2f} USD)"
                         else:
-                            order["status"] = "paid"
-                            auto_del = bool(settings.get("auto_deliver", False))
-                            order["step"] = "delivered" if auto_del else "sending"
-                            if auto_del:
-                                order["delivered"] = True
-                                order["status"] = "completed"
-                                order["label"] = "Payment confirmed & items delivered"
-                                try:
-                                    deduct_inventory_on_deliver(order)
-                                except Exception as eInv:
-                                    print("Inventory deduction error:", eInv)
-                                asyncio.create_task(notify_customer_order_completed(order))
-                            else:
+                            if order.get("provider") == "bay2game":
+                                order["status"] = "pending"
+                                order["step"] = "sending"
                                 order["delivered"] = False
+                                order["label"] = "Payment confirmed. Sending order to Bay2Game…"
+                                asyncio.create_task(fulfill_bay2game_order(order))
+                            else:
                                 order["status"] = "paid"
-                                order["label"] = "Payment confirmed. Waiting for Admin to deliver Robux…"
+                                auto_del = bool(settings.get("auto_deliver", False))
+                                order["step"] = "delivered" if auto_del else "sending"
+                                if auto_del:
+                                    order["delivered"] = True
+                                    order["status"] = "completed"
+                                    order["label"] = "Payment confirmed & items delivered"
+                                    try:
+                                        deduct_inventory_on_deliver(order)
+                                    except Exception as eInv:
+                                        print("Inventory deduction error:", eInv)
+                                    asyncio.create_task(notify_customer_order_completed(order))
+                                else:
+                                    order["delivered"] = False
+                                    order["status"] = "paid"
+                                    order["label"] = "Payment confirmed. Waiting for Admin to deliver Robux…"
                             asyncio.create_task(send_telegram_paid_alert(order))
                         save_orders()
             elif v_st == "scanned" and order.get("status") == "pending":
@@ -10748,6 +10871,146 @@ async def admin_bootstrap(request: Request):
         "promos": coupons,
         "users": safe_users
     }
+
+@app.get("/api/admin/bay2game/games")
+async def admin_bay2game_get_games():
+    return {
+        "ok": True,
+        "has_api_key": bool(_get_bay2game_api_key()),
+        "categories": bay2game_data.get("categories", []),
+        "products": bay2game_data.get("products", []),
+        "enabled_games": bay2game_data.get("enabled_games", {}),
+        "last_sync": bay2game_data.get("last_sync"),
+    }
+
+@app.post("/api/admin/bay2game/config")
+async def admin_bay2game_save_config(request: Request):
+    body = await request.json() if (await request.body()) else {}
+    api_key = str(body.get("bay2game_api_key") or "").strip()
+    if api_key and api_key != "••••••••":
+        settings["bay2game_api_key"] = api_key
+        _undecryptable_settings.pop("bay2game_api_key", None)
+        save_settings()
+    return {"ok": True, "has_api_key": bool(_get_bay2game_api_key())}
+
+@app.post("/api/admin/bay2game/sync")
+async def admin_bay2game_sync():
+    if not _get_bay2game_api_key():
+        return JSONResponse(status_code=400, content={"ok": False, "error": "Please enter and save your Bay2Game API Key first."})
+
+    cat_res = await _bay2game_request("categories", {}, method="GET")
+    if str(cat_res.get("status") or "").lower() == "error" and "method" in str(cat_res.get("message") or "").lower():
+        cat_res = await _bay2game_request("categories", {}, method="POST")
+
+    prod_res = await _bay2game_request("products", {}, method="GET")
+    if str(prod_res.get("status") or "").lower() == "error" and "method" in str(prod_res.get("message") or "").lower():
+        prod_res = await _bay2game_request("products", {}, method="POST")
+
+    if str(cat_res.get("status") or "").lower() == "error":
+        return JSONResponse(status_code=400, content={"ok": False, "error": str(cat_res.get("message") or "Failed to fetch categories from Bay2Game")})
+
+    cats = cat_res.get("data") if isinstance(cat_res.get("data"), list) else (cat_res.get("categories") if isinstance(cat_res.get("categories"), list) else [])
+    prods = prod_res.get("data") if isinstance(prod_res.get("data"), list) else (prod_res.get("products") if isinstance(prod_res.get("products"), list) else [])
+
+    bay2game_data["categories"] = cats
+    bay2game_data["products"] = prods
+    bay2game_data["last_sync"] = datetime.now(timezone.utc).isoformat()
+    enabled_map = bay2game_data.setdefault("enabled_games", {})
+
+    # Sync categories into games dict
+    for c in cats:
+        cid = str(c.get("id") or c.get("category_id") or c.get("slug") or c.get("name") or "").strip()
+        if not cid:
+            continue
+        gkey = f"b2g_{re.sub(r'[^a-z0-9_]+', '_', cid.lower()).strip('_')}"
+        if gkey not in enabled_map:
+            enabled_map[gkey] = False
+        is_en = bool(enabled_map.get(gkey, False))
+        games[gkey] = {
+            "name": str(c.get("name") or c.get("title") or cid),
+            "unit": str(c.get("unit") or "Diamonds"),
+            "category": "Bay2Game",
+            "logo": str(c.get("image") or c.get("logo") or c.get("icon") or "/media/rolea-logo.webp"),
+            "enabled": is_en,
+            "provider": "bay2game",
+            "bay2game_category_id": cid,
+            "requires_zone": bool(c.get("requires_zone") or c.get("has_zone") or c.get("server_id")),
+        }
+
+    # Sync products into packages list
+    existing_b2g_ids = {p.get("id"): i for i, p in enumerate(packages) if p.get("provider") == "bay2game"}
+    for p in prods:
+        pid = str(p.get("id") or p.get("product_id") or "").strip()
+        if not pid:
+            continue
+        cid = str(p.get("category_id") or p.get("category") or p.get("game_id") or "").strip()
+        gkey = f"b2g_{re.sub(r'[^a-z0-9_]+', '_', cid.lower()).strip('_')}" if cid else "b2g_general"
+        pkg_id = f"b2g_pkg_{pid}"
+        price_val = round(float(p.get("price") or p.get("amount") or 0), 2)
+        pkg_obj = {
+            "id": pkg_id,
+            "game": gkey,
+            "name": str(p.get("name") or p.get("title") or f"Package {pid}"),
+            "price": price_val,
+            "ok": 1,
+            "in_stock": p.get("in_stock", True) is not False,
+            "provider": "bay2game",
+            "bay2game_product_id": pid,
+        }
+        if pkg_id in existing_b2g_ids:
+            packages[existing_b2g_ids[pkg_id]] = pkg_obj
+        else:
+            packages.append(pkg_obj)
+
+    save_bay2game()
+    save_games()
+    save_packages()
+    return {
+        "ok": True,
+        "categories_count": len(cats),
+        "products_count": len(prods),
+        "categories": cats,
+        "enabled_games": enabled_map,
+        "last_sync": bay2game_data["last_sync"],
+    }
+
+@app.post("/api/admin/bay2game/toggle")
+async def admin_bay2game_toggle(request: Request):
+    body = await request.json() if (await request.body()) else {}
+    gkey = str(body.get("game_key") or "").strip()
+    enabled = bool(body.get("enabled", False))
+    if not gkey:
+        return JSONResponse(status_code=400, content={"ok": False, "error": "Missing game_key"})
+    bay2game_data.setdefault("enabled_games", {})[gkey] = enabled
+    if gkey in games:
+        games[gkey]["enabled"] = enabled
+        save_games()
+    save_bay2game()
+    return {"ok": True, "game_key": gkey, "enabled": enabled}
+
+@app.post("/api/admin/orders/{order_id}/reorder")
+async def admin_bay2game_reorder(order_id: str):
+    clean_id = str(order_id or "").strip()
+    order = next((o for o in orders if str(o.get("order_id") or "") == clean_id), None)
+    if not order:
+        return JSONResponse(status_code=404, content={"ok": False, "error": "Order not found"})
+    res = await fulfill_bay2game_order(order, is_reorder=True)
+    if not res.get("ok"):
+        status_code = 409 if res.get("duplicate") else 400
+        return JSONResponse(status_code=status_code, content=res)
+    return res
+
+@app.post("/api/admin/orders/{order_id}/check-bay2game")
+async def admin_bay2game_check_order(order_id: str):
+    clean_id = str(order_id or "").strip()
+    order = next((o for o in orders if str(o.get("order_id") or "") == clean_id), None)
+    if not order:
+        return JSONResponse(status_code=404, content={"ok": False, "error": "Order not found"})
+    b2g_oid = order.get("bay2game_order_id")
+    if not b2g_oid:
+        return JSONResponse(status_code=400, content={"ok": False, "error": "No Bay2Game order ID on this order yet."})
+    res = await _bay2game_request("check_order", {"order_id": b2g_oid, "reference_id": clean_id}, method="POST")
+    return {"ok": True, "bay2game_response": res}
 
 @app.get("/api/admin/orders")
 async def admin_get_orders():

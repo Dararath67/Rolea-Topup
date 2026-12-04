@@ -1352,6 +1352,10 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
         <span class="nav-label">Robux Packages</span>
       </a>
+      <a data-tab="bay2game" id="nav-bay2game" title="Game (Bay2Game API)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/></svg>
+        <span class="nav-label">Game</span>
+      </a>
       <a data-tab="tiktok" id="nav-tiktok" title="TikTok Services">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3" y="3" width="18" height="18" rx="4" />
@@ -2907,6 +2911,33 @@
     </div>
 
     <!-- TAB: ADMIN SECURITY & ACCESS CONTROL -->
+    <div class="tab-content" id="tab-bay2game" style="display:none">
+      <div class="card" style="margin-bottom:20px">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:14px">
+          <div>
+            <h3 style="margin:0;font-size:16px;color:#0f172a">Bay2Game API Connection</h3>
+            <p style="margin:4px 0 0;font-size:12.5px;color:#64748b">Connect to <code>https://api.bay2game.xyz/api</code> to sync all games, toggle ON/OFF for frontend, and auto-fulfill orders.</p>
+          </div>
+          <button class="btn-top primary" type="button" onclick="syncBay2Game()" id="btn-b2g-sync">Sync Games from API</button>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <input type="password" id="b2g-api-key" placeholder="Enter Bay2Game API Key..." style="flex:1;min-width:240px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:13px">
+          <button class="btn-top" type="button" onclick="saveBay2GameKey()">Save API Key</button>
+        </div>
+        <div id="b2g-sync-status" style="margin-top:10px;font-size:12px;color:#475569"></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+          <h3 style="margin:0;font-size:15px;color:#0f172a">All Games from Bay2Game API</h3>
+          <span id="b2g-game-count" style="font-size:12px;font-weight:700;color:#2563eb;background:#eff6ff;padding:4px 10px;border-radius:999px">0 Games</span>
+        </div>
+        <div id="b2g-games-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px">
+          <div style="color:#64748b;font-size:13px">Click "Sync Games from API" to load games.</div>
+        </div>
+      </div>
+    </div>
+
     <div class="tab-content" id="tab-security" style="display:none">
       <!-- Warning if initial password has not been changed -->
       <div id="sec-default-warn" style="display:none;margin-bottom:20px;padding:16px 20px;background:#fffbeb;border:1.5px solid #fcd34d;border-radius:16px;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap">
@@ -4209,6 +4240,8 @@ function switchTab(tabId, updateUrl = true) {
     renderGamePills();
     updateGameHeader();
     renderPackages();
+  } else if (tabId === 'bay2game') {
+    if (typeof loadBay2GameTab === 'function') loadBay2GameTab();
   }
 
   const persistKey = (tabId === 'plans' && currentGame === 'tiktok') ? 'tiktok' : tabId;
@@ -5087,6 +5120,7 @@ function renderOrders() {
         <td>
           <div style="display:flex;gap:4px">
             ${!o.paid ? `<button class="btn-top primary" style="padding:4px 8px;font-size:11px" onclick="orderAction('${escJsArg(o.order_id)}', 'mark_paid')">Pay</button>` : ''}
+            ${(o.provider === 'bay2game' && !o.bay2game_ordered && o.paid) ? `<button class="btn-top" style="padding:4px 8px;font-size:11px;background:#fff7ed;color:#c2410c;border-color:#fed7aa;font-weight:700" title="${escHtml(o.bay2game_error || 'Insufficient API wallet or failed - Click to Reorder')}" onclick="reorderBay2Game('${escJsArg(o.order_id)}', this)">Reorder</button>` : ''}
             ${(!o.delivered && !isUnclaimedSpin) ? `<button class="btn-top" style="padding:4px 8px;font-size:11px" onclick="orderAction('${escJsArg(o.order_id)}', 'deliver')">Send</button>` : ''}
             ${o.status !== 'refunded' ? `<button class="btn-top" style="padding:4px 7px;font-size:11px;background:#fef2f2;color:#dc2626;border-color:#fecaca" title="Refund order & auto-credit to customer wallet" onclick="orderAction('${escJsArg(o.order_id)}', 'refund')">Refund</button>` : ''}
             <button class="btn-top" style="padding:4px 8px;font-size:11px" onclick="orderAction('${escJsArg(o.order_id)}', 'hold')">Hold</button>
@@ -8035,6 +8069,132 @@ setInterval(() => {
     syncCookieBalance(true);
   }
 }, 20000);
+// ==========================================
+// BAY2GAME API & GAME TAB MANAGEMENT
+// ==========================================
+async function loadBay2GameTab() {
+  try {
+    const r = await api('/api/admin/bay2game/games');
+    const j = await r.json();
+    if (!j.ok) return;
+    const keyInput = document.getElementById('b2g-api-key');
+    if (keyInput && j.has_api_key && !keyInput.value) {
+      keyInput.placeholder = '•••••••• (API Key Saved & Encrypted)';
+    }
+    const statusEl = document.getElementById('b2g-sync-status');
+    if (statusEl) {
+      statusEl.textContent = j.last_sync ? ('Last synced: ' + new Date(j.last_sync).toLocaleString()) : 'Not synced yet.';
+    }
+    renderBay2GameList(j.categories || [], j.enabled_games || {});
+  } catch (e) {
+    console.error('loadBay2GameTab error:', e);
+  }
+}
+
+function renderBay2GameList(categories, enabledMap) {
+  const listEl = document.getElementById('b2g-games-list');
+  const countEl = document.getElementById('b2g-game-count');
+  if (countEl) countEl.textContent = `${categories.length} Games`;
+  if (!listEl) return;
+  if (!categories.length) {
+    listEl.innerHTML = '<div style="color:#64748b;font-size:13px">No games found. Enter your Bay2Game API Key and click "Sync Games from API".</div>';
+    return;
+  }
+  listEl.innerHTML = categories.map(c => {
+    const cid = String(c.id || c.category_id || c.slug || c.name || '').trim();
+    const gkey = 'b2g_' + cid.toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, '');
+    const isOn = Boolean(enabledMap[gkey]);
+    const name = c.name || c.title || cid;
+    const img = c.image || c.logo || c.icon || '/media/rolea-logo.webp';
+    return `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid #e2e8f0;border-radius:12px;background:#fff">
+        <div style="display:flex;align-items:center;gap:10px;min-width:0">
+          <img src="${escHtml(img)}" onerror="this.src='/media/rolea-logo.webp'" style="width:40px;height:40px;border-radius:10px;object-fit:cover;border:1px solid #e2e8f0;flex-shrink:0">
+          <div style="min-width:0">
+            <div style="font-weight:700;font-size:13.5px;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHtml(name)}</div>
+            <div style="font-size:11px;color:#64748b">ID: ${escHtml(cid)}</div>
+          </div>
+        </div>
+        <button type="button" onclick="toggleBay2Game('${escJsArg(gkey)}', ${!isOn})"
+          style="padding:6px 14px;border-radius:999px;font-size:12px;font-weight:700;border:none;cursor:pointer;flex-shrink:0;background:${isOn ? '#10b981' : '#e2e8f0'};color:${isOn ? '#fff' : '#475569'}">
+          ${isOn ? 'ON' : 'OFF'}
+        </button>
+      </div>
+    `;
+  }).join('');
+}
+
+async function saveBay2GameKey() {
+  const inp = document.getElementById('b2g-api-key');
+  const val = inp ? inp.value.trim() : '';
+  if (!val) return AdminModal.alert('Missing Key', 'Please enter your Bay2Game API Key.', 'warning');
+  const r = await api('/api/admin/bay2game/config', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ bay2game_api_key: val })
+  });
+  const j = await r.json();
+  if (j.ok) {
+    if (inp) { inp.value = ''; inp.placeholder = '•••••••• (API Key Saved & Encrypted)'; }
+    AdminModal.alert('Saved', 'Bay2Game API Key saved securely!', 'success');
+  } else {
+    AdminModal.alert('Error', j.error || 'Failed to save API Key', 'danger');
+  }
+}
+
+async function syncBay2Game() {
+  const btn = document.getElementById('btn-b2g-sync');
+  if (btn) { btn.disabled = true; btn.textContent = 'Syncing...'; }
+  try {
+    const r = await api('/api/admin/bay2game/sync', { method: 'POST' });
+    const j = await r.json();
+    if (!j.ok) {
+      AdminModal.alert('Sync Failed', j.error || 'Could not sync from Bay2Game API', 'danger');
+    } else {
+      renderBay2GameList(j.categories || [], j.enabled_games || {});
+      const statusEl = document.getElementById('b2g-sync-status');
+      if (statusEl) statusEl.textContent = `Synced ${j.categories_count} games & ${j.products_count} products.`;
+      loadData();
+    }
+  } catch (e) {
+    AdminModal.alert('Sync Error', e.message || 'Network error', 'danger');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Sync Games from API'; }
+  }
+}
+
+async function toggleBay2Game(gkey, newState) {
+  const r = await api('/api/admin/bay2game/toggle', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ game_key: gkey, enabled: newState })
+  });
+  const j = await r.json();
+  if (j.ok) {
+    loadBay2GameTab();
+    loadData();
+  } else {
+    AdminModal.alert('Error', j.error || 'Failed to toggle game', 'danger');
+  }
+}
+
+async function reorderBay2Game(orderId, btnEl) {
+  if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'Sending...'; }
+  try {
+    const r = await api(`/api/admin/orders/${encodeURIComponent(orderId)}/reorder`, { method: 'POST' });
+    const j = await r.json();
+    if (j.ok) {
+      AdminModal.alert('Reorder Success', `Order sent to Bay2Game! ID: ${j.bay2game_order_id}`, 'success');
+      pollLiveOrders();
+    } else {
+      AdminModal.alert(j.duplicate ? 'Already Ordered' : 'Reorder Failed', j.error || 'Could not reorder', 'warning');
+      if (btnEl && !j.duplicate) { btnEl.disabled = false; btnEl.textContent = 'Reorder'; }
+    }
+  } catch (e) {
+    AdminModal.alert('Error', e.message || 'Network error', 'danger');
+    if (btnEl) { btnEl.disabled = false; btnEl.textContent = 'Reorder'; }
+  }
+}
 </script>
 </body>
 </html>
