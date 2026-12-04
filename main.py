@@ -1518,18 +1518,18 @@ async def _send_bay2game_tg_alert(order: Dict[str, Any], state: str, err_msg: st
         amt = float(order.get("amount") or 0)
         b2g_id = order.get("bay2game_order_id") or "-"
         if state == "success":
-            header = "✅ <b>[BAY2GAME API ORDER SUCCESS]</b>"
+            header = "✅ <b>[GAME API ORDER SUCCESS]</b>"
         elif state == "insufficient_balance":
-            header = "⚠️ <b>[BAY2GAME WALLET INSUFFICIENT]</b>\n<i>សូមបញ្ចូលលុយចូល Bay2Game រួចចុច Reorder ក្នុង Admin!</i>"
+            header = "⚠️ <b>[GAME API WALLET INSUFFICIENT]</b>\n<i>សូមបញ្ចូលលុយចូល API Wallet រួចចុច Reorder ក្នុង Admin!</i>"
         else:
-            header = "❌ <b>[BAY2GAME API ORDER FAILED]</b>"
+            header = "❌ <b>[GAME API ORDER FAILED]</b>"
         msg = (
             f"{header}\n\n"
             f"🆔 <b>Order ID:</b> <code>{oid}</code>\n"
             f"🎮 <b>Game:</b> {game_name}\n"
             f"📦 <b>Package:</b> {pkg_name} (${amt:.2f})\n"
             f"👤 <b>Player ID:</b> <code>{pid}</code>\n"
-            f"🔗 <b>Bay2Game ID:</b> <code>{b2g_id}</code>"
+            f"🔗 <b>API Order ID:</b> <code>{b2g_id}</code>"
         )
         if err_msg:
             msg += f"\n💬 <b>Note:</b> {err_msg}"
@@ -11004,7 +11004,7 @@ async def admin_bay2game_sync():
             "id": gkey,
             "name": str(c.get("name") or c.get("title") or cid),
             "unit": str(c.get("unit") or "Diamonds"),
-            "category": "Bay2Game",
+            "category": "Games",
             "logo": str(c.get("image_url") or c.get("image") or c.get("logo") or c.get("icon") or "/media/rolea-logo.webp"),
             "enabled": is_en,
             "provider": "bay2game",
