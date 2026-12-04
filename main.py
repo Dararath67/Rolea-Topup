@@ -1475,6 +1475,7 @@ async def fulfill_bay2game_order(order: Dict[str, Any], is_reorder: bool = False
             order["status"] = "completed"
             order["step"] = "completed"
             save_orders()
+            asyncio.create_task(_send_bay2game_tg_alert(order, "success"))
             return {"ok": True, "bay2game_order_id": order["bay2game_order_id"], "response": res}
 
         err_msg = str(res.get("message") or res.get("error") or "Bay2Game order failed")
@@ -1483,15 +1484,53 @@ async def fulfill_bay2game_order(order: Dict[str, Any], is_reorder: bool = False
             order["bay2game_status"] = "insufficient_balance"
             order["bay2game_error"] = err_msg
             save_orders()
+            asyncio.create_task(_send_bay2game_tg_alert(order, "insufficient_balance", err_msg))
             return {"ok": False, "insufficient_balance": True, "error": err_msg}
 
         order["bay2game_ordered"] = False
         order["bay2game_status"] = "failed"
         order["bay2game_error"] = err_msg
         save_orders()
+        asyncio.create_task(_send_bay2game_tg_alert(order, "failed", err_msg))
         return {"ok": False, "error": err_msg}
     finally:
         _bay2game_inflight_orders.discard(oid)
+
+async def _send_bay2game_tg_alert(order: Dict[str, Any], state: str, err_msg: str = ""):
+    try:
+        token = get_telegram_bot_token()
+        chat_id = str(settings.get("telegram_chat_id") or os.environ.get("TELEGRAM_CHAT_ID") or "").strip()
+        if not token or not chat_id:
+            return
+        oid = order.get("order_id", "")
+        game_name = order.get("product_name") or order.get("game") or "Bay2Game"
+        pkg_name = order.get("package") or ""
+        pid = order.get("player_id") or ""
+        amt = float(order.get("amount") or 0)
+        b2g_id = order.get("bay2game_order_id") or "-"
+        if state == "success":
+            header = "✅ <b>[BAY2GAME API ORDER SUCCESS]</b>"
+        elif state == "insufficient_balance":
+            header = "⚠️ <b>[BAY2GAME WALLET INSUFFICIENT]</b>\n<i>សូមបញ្ចូលលុយចូល Bay2Game រួចចុច Reorder ក្នុង Admin!</i>"
+        else:
+            header = "❌ <b>[BAY2GAME API ORDER FAILED]</b>"
+        msg = (
+            f"{header}\n\n"
+            f"🆔 <b>Order ID:</b> <code>{oid}</code>\n"
+            f"🎮 <b>Game:</b> {game_name}\n"
+            f"📦 <b>Package:</b> {pkg_name} (${amt:.2f})\n"
+            f"👤 <b>Player ID:</b> <code>{pid}</code>\n"
+            f"🔗 <b>Bay2Game ID:</b> <code>{b2g_id}</code>"
+        )
+        if err_msg:
+            msg += f"\n💬 <b>Note:</b> {err_msg}"
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            await client.post(
+                f"https://api.telegram.org/bot{token}/sendMessage",
+                json={"chat_id": chat_id, "text": msg, "parse_mode": "HTML"}
+            )
+    except Exception as e:
+        print(f"[Bay2Game TG Alert] Error: {e}")
 
 def is_flash_sale_active() -> bool:
     """Returns True if Flash Sale is currently enabled and within active time window."""
