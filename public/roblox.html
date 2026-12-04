@@ -774,9 +774,17 @@ async function loadDynamicPackages() {
       } else if (G.startsWith('b2g_')) {
         const isGift = G.includes('gift') || G.includes('card') || G.includes('voucher');
         const step1Card = step1Title ? step1Title.closest('.step') : null;
-        if (isGift && step1Card) {
-          step1Card.style.display = "none";
-          if (input) input.value = "giftcard";
+        if (isGift) {
+          if (step1Card) step1Card.style.display = "block";
+          if (step1Title) step1Title.textContent = "Redeem Code";
+          if (input) {
+            input.value = "";
+            input.readOnly = true;
+            input.placeholder = "Redeem Code will appear here after payment";
+            input.style.background = "#f8fafc";
+            input.style.fontFamily = "monospace";
+            input.style.fontWeight = "700";
+          }
           uname = "giftcard";
         } else {
           if (step1Title) step1Title.textContent = "Enter your Player ID";
@@ -1127,6 +1135,12 @@ $("pay").onclick = async () => {
     payPending = false;
     closePaymentModal();
     $("pay").textContent = "Paid!";
+    if (j.redeem_code && $("pid")) {
+      $("pid").value = j.redeem_code;
+      $("pid").style.background = "#f0fdf4";
+      $("pid").style.color = "#15803d";
+      $("pid").style.borderColor = "#86efac";
+    }
     if (window.RoleaAuth) window.RoleaAuth.checkCurrentUser();
     if (window.RoleaDialog) {
       const codeMsg = j.redeem_code ? `\n\n🎁 Redeem Code: ${j.redeem_code}` : '';
@@ -1159,9 +1173,17 @@ $("pay").onclick = async () => {
       } else if (G.startsWith('b2g_')) {
         const isGift = G.includes('gift') || G.includes('card') || G.includes('voucher');
         const step1Card = step1Title ? step1Title.closest('.step') : null;
-        if (isGift && step1Card) {
-          step1Card.style.display = "none";
-          if (input) input.value = "giftcard";
+        if (isGift) {
+          if (step1Card) step1Card.style.display = "block";
+          if (step1Title) step1Title.textContent = "Redeem Code";
+          if (input) {
+            input.value = "";
+            input.readOnly = true;
+            input.placeholder = "Redeem Code will appear here after payment";
+            input.style.background = "#f8fafc";
+            input.style.fontFamily = "monospace";
+            input.style.fontWeight = "700";
+          }
           uname = "giftcard";
         } else {
           if (step1Title) step1Title.textContent = "Enter your Player ID";
