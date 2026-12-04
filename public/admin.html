@@ -1736,7 +1736,8 @@
             <button class="status-filter-pill" data-filter="paid">Paid</button>
             <button class="status-filter-pill" data-filter="delivered">Delivered</button>
             <button class="status-filter-pill" data-filter="tiktok">TikTok</button>
-            <button class="status-filter-pill" data-filter="roblox">Roblox</button>
+            <button class="status-filter-pill" data-filter="roblox">Roblox (Store)</button>
+            <button class="status-filter-pill" data-filter="bay2game">API Orders (Bay2Game)</button>
             <button class="status-filter-pill" data-filter="hold">On Hold</button>
             <button class="status-filter-pill" data-filter="failed">Failed</button>
           </div>
@@ -5037,7 +5038,11 @@ function renderOrders() {
       const p = String(o.package || '').toLowerCase();
       return g.includes('tiktok') || p.includes('follower') || p.includes('like') || p.includes('view');
     }
+    if (currentFilter === 'bay2game') {
+      return o.provider === 'bay2game' || String(o.game || '').startsWith('b2g_');
+    }
     if (currentFilter === 'roblox') {
+      if (o.provider === 'bay2game' || String(o.game || '').startsWith('b2g_')) return false;
       const g = String(o.game_id || o.game || 'roblox').toLowerCase();
       const p = String(o.package || '').toLowerCase();
       return !g.includes('tiktok') && !p.includes('follower') && !p.includes('like');
