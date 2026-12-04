@@ -10919,22 +10919,24 @@ async def admin_bay2game_sync():
 
     # Sync categories into games dict
     for c in cats:
-        cid = str(c.get("id") or c.get("category_id") or c.get("slug") or c.get("name") or "").strip()
+        cid = str(c.get("game_code") or c.get("id") or c.get("category_id") or c.get("slug") or c.get("name") or "").strip()
         if not cid:
             continue
         gkey = f"b2g_{re.sub(r'[^a-z0-9_]+', '_', cid.lower()).strip('_')}"
         if gkey not in enabled_map:
             enabled_map[gkey] = False
         is_en = bool(enabled_map.get(gkey, False))
+        gfields = c.get("game_fields") if isinstance(c.get("game_fields"), list) else []
         games[gkey] = {
             "name": str(c.get("name") or c.get("title") or cid),
             "unit": str(c.get("unit") or "Diamonds"),
             "category": "Bay2Game",
-            "logo": str(c.get("image") or c.get("logo") or c.get("icon") or "/media/rolea-logo.webp"),
+            "logo": str(c.get("image_url") or c.get("image") or c.get("logo") or c.get("icon") or "/media/rolea-logo.webp"),
             "enabled": is_en,
             "provider": "bay2game",
-            "bay2game_category_id": cid,
-            "requires_zone": bool(c.get("requires_zone") or c.get("has_zone") or c.get("server_id")),
+            "bay2game_game_code": cid,
+            "game_fields": gfields,
+            "requires_zone": any("zone" in str(f).lower() or "server" in str(f).lower() for f in gfields),
         }
 
     # Sync products into packages list
@@ -10984,6 +10986,29 @@ async def admin_bay2game_toggle(request: Request):
     bay2game_data.setdefault("enabled_games", {})[gkey] = enabled
     if gkey in games:
         games[gkey]["enabled"] = enabled
+        # When turning ON, fetch products for this game_code if not yet loaded
+        game_code = games[gkey].get("bay2game_game_code")
+        if enabled and game_code and not any(p.get("game") == gkey for p in packages):
+            prod_res = await _bay2game_request("products", {"game_code": game_code}, method="GET")
+            prods = prod_res.get("data") if isinstance(prod_res.get("data"), list) else (prod_res.get("products") if isinstance(prod_res.get("products"), list) else [])
+            for p in prods:
+                pid = str(p.get("id") or p.get("product_id") or p.get("code") or "").strip()
+                if not pid:
+                    continue
+                pkg_id = f"b2g_pkg_{gkey}_{pid}"
+                price_val = round(float(p.get("price") or p.get("amount") or 0), 2)
+                packages.append({
+                    "id": pkg_id,
+                    "game": gkey,
+                    "name": str(p.get("name") or p.get("title") or f"Package {pid}"),
+                    "price": price_val,
+                    "ok": 1,
+                    "in_stock": p.get("in_stock", True) is not False,
+                    "provider": "bay2game",
+                    "bay2game_product_id": pid,
+                    "bay2game_game_code": game_code,
+                })
+            save_packages()
         save_games()
     save_bay2game()
     return {"ok": True, "game_key": gkey, "enabled": enabled}

@@ -8101,11 +8101,11 @@ function renderBay2GameList(categories, enabledMap) {
     return;
   }
   listEl.innerHTML = categories.map(c => {
-    const cid = String(c.id || c.category_id || c.slug || c.name || '').trim();
+    const cid = String(c.game_code || c.id || c.category_id || c.slug || c.name || '').trim();
     const gkey = 'b2g_' + cid.toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, '');
     const isOn = Boolean(enabledMap[gkey]);
     const name = c.name || c.title || cid;
-    const img = c.image || c.logo || c.icon || '/media/rolea-logo.webp';
+    const img = c.image_url || c.image || c.logo || c.icon || '/media/rolea-logo.webp';
     return `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid #e2e8f0;border-radius:12px;background:#fff">
         <div style="display:flex;align-items:center;gap:10px;min-width:0">
