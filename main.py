@@ -10976,6 +10976,7 @@ async def admin_bay2game_sync():
         is_en = bool(enabled_map.get(gkey, False))
         gfields = c.get("game_fields") if isinstance(c.get("game_fields"), list) else []
         games[gkey] = {
+            "id": gkey,
             "name": str(c.get("name") or c.get("title") or cid),
             "unit": str(c.get("unit") or "Diamonds"),
             "category": "Bay2Game",
