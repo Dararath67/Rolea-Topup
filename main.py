@@ -11076,6 +11076,16 @@ async def admin_bay2game_check_order(order_id: str):
     res = await _bay2game_request("check_order", {"order_id": b2g_oid, "reference_id": clean_id}, method="POST")
     return {"ok": True, "bay2game_response": res}
 
+@app.post("/api/admin/orders/{order_id}/delete")
+async def admin_delete_order(order_id: str):
+    clean_id = str(order_id or "").strip()
+    idx = next((i for i, o in enumerate(orders) if str(o.get("order_id") or "") == clean_id), None)
+    if idx is None:
+        return JSONResponse(status_code=404, content={"ok": False, "error": "Order not found"})
+    orders.pop(idx)
+    save_orders()
+    return {"ok": True, "deleted": clean_id}
+
 @app.get("/api/admin/orders")
 async def admin_get_orders():
     global orders

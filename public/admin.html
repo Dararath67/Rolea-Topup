@@ -5126,6 +5126,7 @@ function renderOrders() {
             <button class="btn-top" style="padding:4px 8px;font-size:11px" onclick="orderAction('${escJsArg(o.order_id)}', 'hold')">Hold</button>
             <button class="btn-top" style="padding:4px 7px;font-size:11px;background:#f0fdf4;color:#15803d;border-color:#bbf7d0" title="View & Print Official Receipt" onclick="openInvoiceModal('${escJsArg(o.order_id)}')">Receipt</button>
             <button class="btn-top" style="padding:4px 7px;font-size:11px;background:#fef2f2;color:#b91c1c;border-color:#fecaca" title="Blacklist User" onclick="quickBlacklist('${escJsArg(o.roblox_username || o.player_id)}')">Block</button>
+            <button class="btn-top" style="padding:4px 7px;font-size:11px;background:#fef2f2;color:#dc2626;border-color:#fecaca" title="Delete Order" onclick="deleteOrderById('${escJsArg(o.order_id)}')">Delete</button>
             <button class="btn-top" style="padding:4px 8px;font-size:11px;color:#ef4444" onclick="orderAction('${escJsArg(o.order_id)}', 'delete')">Delete</button>
           </div>
         </td>
@@ -8183,6 +8184,21 @@ async function toggleBay2Game(gkey, newState) {
     loadData();
   } else {
     _b2gAlert('Error', j.error || 'Failed to toggle game');
+  }
+}
+
+async function deleteOrderById(orderId) {
+  if (!confirm(`Delete order ${orderId}?`)) return;
+  try {
+    const r = await api(`/api/admin/orders/${encodeURIComponent(orderId)}/delete`, { method: 'POST' });
+    const j = await r.json();
+    if (j.ok) {
+      pollLiveOrders();
+    } else {
+      _b2gAlert('Delete Failed', j.error || 'Could not delete order');
+    }
+  } catch (e) {
+    _b2gAlert('Error', e.message || 'Network error');
   }
 }
 
