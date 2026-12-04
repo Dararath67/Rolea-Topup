@@ -6314,6 +6314,31 @@ async def get_games():
 
 @app.get("/api/packages")
 async def get_public_packages(game: Optional[str] = None):
+    if game and game.startswith("b2g_") and game in games and not any(p.get("game") == game for p in packages):
+        game_code = games[game].get("bay2game_game_code") or game[4:]
+        prod_res = await _bay2game_request("products", {"game_code": game_code}, method="GET")
+        prods = prod_res.get("data") if isinstance(prod_res.get("data"), list) else (prod_res.get("products") if isinstance(prod_res.get("products"), list) else [])
+        added = False
+        for p in prods:
+            pid = str(p.get("id") or p.get("product_id") or p.get("code") or "").strip()
+            if not pid:
+                continue
+            pkg_id = f"b2g_pkg_{game}_{pid}"
+            price_val = round(float(p.get("price") or p.get("amount") or 0), 2)
+            packages.append({
+                "id": pkg_id,
+                "game": game,
+                "name": str(p.get("name") or p.get("title") or f"Package {pid}"),
+                "price": price_val,
+                "ok": 1,
+                "in_stock": p.get("in_stock", True) is not False,
+                "provider": "bay2game",
+                "bay2game_product_id": pid,
+                "bay2game_game_code": game_code,
+            })
+            added = True
+        if added:
+            save_packages()
     sync_package_stock_with_inventory()
     total_stock = get_total_inventory_stock()
     fs_active = is_flash_sale_active()
