@@ -8124,10 +8124,18 @@ function renderBay2GameList(categories, enabledMap) {
   }).join('');
 }
 
+function _b2gAlert(title, msg) {
+  if (typeof AdminDialog !== 'undefined' && AdminDialog.alert) {
+    AdminDialog.alert(title, msg);
+  } else {
+    alert(title + ': ' + msg);
+  }
+}
+
 async function saveBay2GameKey() {
   const inp = document.getElementById('b2g-api-key');
   const val = inp ? inp.value.trim() : '';
-  if (!val) return AdminModal.alert('Missing Key', 'Please enter your Bay2Game API Key.', 'warning');
+  if (!val) return _b2gAlert('Missing Key', 'Please enter your Bay2Game API Key.');
   const r = await api('/api/admin/bay2game/config', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -8136,9 +8144,9 @@ async function saveBay2GameKey() {
   const j = await r.json();
   if (j.ok) {
     if (inp) { inp.value = ''; inp.placeholder = '•••••••• (API Key Saved & Encrypted)'; }
-    AdminModal.alert('Saved', 'Bay2Game API Key saved securely!', 'success');
+    _b2gAlert('Saved', 'Bay2Game API Key saved securely!');
   } else {
-    AdminModal.alert('Error', j.error || 'Failed to save API Key', 'danger');
+    _b2gAlert('Error', j.error || 'Failed to save API Key');
   }
 }
 
@@ -8149,7 +8157,7 @@ async function syncBay2Game() {
     const r = await api('/api/admin/bay2game/sync', { method: 'POST' });
     const j = await r.json();
     if (!j.ok) {
-      AdminModal.alert('Sync Failed', j.error || 'Could not sync from Bay2Game API', 'danger');
+      _b2gAlert('Sync Failed', j.error || 'Could not sync from Bay2Game API');
     } else {
       renderBay2GameList(j.categories || [], j.enabled_games || {});
       const statusEl = document.getElementById('b2g-sync-status');
@@ -8157,7 +8165,7 @@ async function syncBay2Game() {
       loadData();
     }
   } catch (e) {
-    AdminModal.alert('Sync Error', e.message || 'Network error', 'danger');
+    _b2gAlert('Sync Error', e.message || 'Network error');
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = 'Sync Games from API'; }
   }
@@ -8174,7 +8182,7 @@ async function toggleBay2Game(gkey, newState) {
     loadBay2GameTab();
     loadData();
   } else {
-    AdminModal.alert('Error', j.error || 'Failed to toggle game', 'danger');
+    _b2gAlert('Error', j.error || 'Failed to toggle game');
   }
 }
 
@@ -8184,14 +8192,14 @@ async function reorderBay2Game(orderId, btnEl) {
     const r = await api(`/api/admin/orders/${encodeURIComponent(orderId)}/reorder`, { method: 'POST' });
     const j = await r.json();
     if (j.ok) {
-      AdminModal.alert('Reorder Success', `Order sent to Bay2Game! ID: ${j.bay2game_order_id}`, 'success');
+      _b2gAlert('Reorder Success', `Order sent to Bay2Game! ID: ${j.bay2game_order_id}`);
       pollLiveOrders();
     } else {
-      AdminModal.alert(j.duplicate ? 'Already Ordered' : 'Reorder Failed', j.error || 'Could not reorder', 'warning');
+      _b2gAlert(j.duplicate ? 'Already Ordered' : 'Reorder Failed', j.error || 'Could not reorder');
       if (btnEl && !j.duplicate) { btnEl.disabled = false; btnEl.textContent = 'Reorder'; }
     }
   } catch (e) {
-    AdminModal.alert('Error', e.message || 'Network error', 'danger');
+    _b2gAlert('Error', e.message || 'Network error');
     if (btnEl) { btnEl.disabled = false; btnEl.textContent = 'Reorder'; }
   }
 }
