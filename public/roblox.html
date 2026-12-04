@@ -695,9 +695,9 @@ function sum(e) {
 
 function ready() {
   if (!$("pay")) return;
-  if (G === 'tiktok') {
+  if (G === 'tiktok' || G.startsWith('b2g_')) {
     const val = $("pid").value.trim();
-    uname = val.length > 3 ? val : "";
+    uname = val.length >= 3 ? val : "";
   }
   sum();
   $("pay").disabled = !(pkg && uname && $("pid").value.trim() && $("agree").checked);
@@ -765,6 +765,17 @@ async function loadDynamicPackages() {
         if (suLabel) suLabel.textContent = "Video Link";
         if (badgeVerify) badgeVerify.textContent = "Instant Video Delivery";
         if ($("modal-summary-game-hint")) $("modal-summary-game-hint").textContent = "Check your TikTok video link before completing payment.";
+      } else if (G.startsWith('b2g_')) {
+        const isGift = G.includes('gift') || G.includes('card') || G.includes('voucher');
+        if (step1Title) step1Title.textContent = isGift ? "Enter your Email (to receive Redeem Code)" : "Enter your Player ID";
+        if (input) {
+          input.placeholder = isGift ? "Enter your Email (e.g. name@gmail.com)" : "Enter your Player ID";
+          input.maxLength = 100;
+        }
+        if (chkBtnWrap) chkBtnWrap.style.display = "none";
+        if (agreeText) agreeText.textContent = isGift ? "I agree to the terms and confirm my email is correct." : "I agree to the terms and confirm my Player ID is correct.";
+        if (suLabel) suLabel.textContent = isGift ? "Email" : "Player ID";
+        if (badgeVerify) badgeVerify.textContent = isGift ? "Instant Redeem Code" : "Instant Top-up";
       } else {
         if (step1Title) step1Title.textContent = "Enter your account";
         if (input) {
@@ -1131,6 +1142,17 @@ $("pay").onclick = async () => {
           message: j?.error || "Could not complete wallet payment.",
           type: "error"
         });
+      } else if (G.startsWith('b2g_')) {
+        const isGift = G.includes('gift') || G.includes('card') || G.includes('voucher');
+        if (step1Title) step1Title.textContent = isGift ? "Enter your Email (to receive Redeem Code)" : "Enter your Player ID";
+        if (input) {
+          input.placeholder = isGift ? "Enter your Email (e.g. name@gmail.com)" : "Enter your Player ID";
+          input.maxLength = 100;
+        }
+        if (chkBtnWrap) chkBtnWrap.style.display = "none";
+        if (agreeText) agreeText.textContent = isGift ? "I agree to the terms and confirm my email is correct." : "I agree to the terms and confirm my Player ID is correct.";
+        if (suLabel) suLabel.textContent = isGift ? "Email" : "Player ID";
+        if (badgeVerify) badgeVerify.textContent = isGift ? "Instant Redeem Code" : "Instant Top-up";
       } else {
         toast(j?.error || "Payment failed");
       }
