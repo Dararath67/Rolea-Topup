@@ -11110,6 +11110,18 @@ async def admin_bay2game_update_price(request: Request):
     save_packages()
     return {"ok": True, "package_id": pkg_id, "price": new_price}
 
+@app.post("/api/admin/bay2game/product-toggle")
+async def admin_bay2game_toggle_product(request: Request):
+    body = await request.json() if (await request.body()) else {}
+    pkg_id = str(body.get("package_id") or "").strip()
+    enabled = bool(body.get("enabled", True))
+    pkg = next((p for p in packages if p.get("id") == pkg_id), None)
+    if not pkg:
+        return JSONResponse(status_code=404, content={"ok": False, "error": "Package not found"})
+    pkg["ok"] = 1 if enabled else 0
+    save_packages()
+    return {"ok": True, "package_id": pkg_id, "enabled": enabled}
+
 @app.post("/api/admin/orders/{order_id}/reorder")
 async def admin_bay2game_reorder(order_id: str):
     clean_id = str(order_id or "").strip()
