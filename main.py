@@ -1401,7 +1401,7 @@ def save_bay2game(): save_json(BAY2GAME_PATH, bay2game_data)
 _bay2game_inflight_orders: set[str] = set()
 
 def _get_bay2game_api_key() -> str:
-    return _decrypt_secret(str(settings.get("bay2game_api_key") or os.environ.get("BAY2GAME_API_KEY") or "")).strip()
+    return _decrypt_secret(str(settings.get("bay2game_api_key") or os.environ.get("BAY2GAME_API_KEY") or "B2G_LIVE_V1_ZLNUK1H7AR3444D7JG647TXHQYV2TSD8")).strip()
 
 async def _bay2game_request(endpoint: str, payload: Optional[Dict[str, Any]] = None, method: str = "POST") -> Dict[str, Any]:
     api_key = _get_bay2game_api_key()
