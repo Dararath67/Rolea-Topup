@@ -8075,7 +8075,7 @@ setInterval(() => {
 // ==========================================
 async function loadBay2GameTab() {
   try {
-    const r = await api('/api/admin/bay2game/games');
+    const r = await fetch('/api/admin/bay2game/games', { credentials: 'include' });
     const j = await r.json();
     if (!j.ok) return;
     const keyInput = document.getElementById('b2g-api-key');
@@ -8137,8 +8137,9 @@ async function saveBay2GameKey() {
   const inp = document.getElementById('b2g-api-key');
   const val = inp ? inp.value.trim() : '';
   if (!val) return _b2gAlert('Missing Key', 'Please enter your Bay2Game API Key.');
-  const r = await api('/api/admin/bay2game/config', {
+  const r = await fetch('/api/admin/bay2game/config', {
     method: 'POST',
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ bay2game_api_key: val })
   });
@@ -8155,7 +8156,7 @@ async function syncBay2Game() {
   const btn = document.getElementById('btn-b2g-sync');
   if (btn) { btn.disabled = true; btn.textContent = 'Syncing...'; }
   try {
-    const r = await api('/api/admin/bay2game/sync', { method: 'POST' });
+    const r = await fetch('/api/admin/bay2game/sync', { method: 'POST', credentials: 'include' });
     const j = await r.json();
     if (!j.ok) {
       _b2gAlert('Sync Failed', j.error || 'Could not sync from Bay2Game API');
@@ -8173,8 +8174,9 @@ async function syncBay2Game() {
 }
 
 async function toggleBay2Game(gkey, newState) {
-  const r = await api('/api/admin/bay2game/toggle', {
+  const r = await fetch('/api/admin/bay2game/toggle', {
     method: 'POST',
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ game_key: gkey, enabled: newState })
   });
@@ -8190,7 +8192,7 @@ async function toggleBay2Game(gkey, newState) {
 async function deleteOrderById(orderId) {
   if (!confirm(`Delete order ${orderId}?`)) return;
   try {
-    const r = await api(`/api/admin/orders/${encodeURIComponent(orderId)}/delete`, { method: 'POST' });
+    const r = await fetch(`/api/admin/orders/${encodeURIComponent(orderId)}/delete`, { method: 'POST', credentials: 'include' });
     const j = await r.json();
     if (j.ok) {
       pollLiveOrders();
@@ -8205,7 +8207,7 @@ async function deleteOrderById(orderId) {
 async function reorderBay2Game(orderId, btnEl) {
   if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'Sending...'; }
   try {
-    const r = await api(`/api/admin/orders/${encodeURIComponent(orderId)}/reorder`, { method: 'POST' });
+    const r = await fetch(`/api/admin/orders/${encodeURIComponent(orderId)}/reorder`, { method: 'POST', credentials: 'include' });
     const j = await r.json();
     if (j.ok) {
       _b2gAlert('Reorder Success', `Order sent to Bay2Game! ID: ${j.bay2game_order_id}`);
