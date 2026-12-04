@@ -187,6 +187,12 @@
 
       <div class="receipt-actions">
         <!-- Telegram Delivery Notification Connector -->
+        <div id="rc-redeem-box" style="display:none;background:#f0fdf4;border:1.5px solid #86efac;border-radius:14px;padding:14px 16px;text-align:center;margin-bottom:4px">
+          <div style="font-size:11.5px;font-weight:800;color:#15803d;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px">Your Redeem Code</div>
+          <div id="rc-redeem-code" style="font-family:monospace;font-size:18px;font-weight:900;color:#0f172a;background:#ffffff;border:1px dashed #22c55e;border-radius:10px;padding:10px 12px;word-break:break-all;user-select:all"></div>
+          <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('rc-redeem-code').textContent);this.textContent='Copied!';setTimeout(()=>this.textContent='Copy Code',1500)" style="margin-top:8px;padding:7px 16px;border-radius:8px;border:none;background:#16a34a;color:#fff;font-size:12px;font-weight:700;cursor:pointer">Copy Code</button>
+        </div>
+
         <a id="rc-tg-notify-btn" href="https://t.me/RothzStore_bot" target="_blank" rel="noopener noreferrer" style="width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:9px;font-weight:800;border-radius:12px;padding:12px;background:#0088cc;color:#ffffff;text-decoration:none;font-size:13px;box-shadow:0 4px 12px rgba(0,136,204,0.28)">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
             <path d="M20.665 3.717l-17.73 6.837c-1.21.486-1.203 1.161-.222 1.462l4.552 1.42 10.532-6.645c.498-.303.953-.14.579.192l-8.533 7.701h-.002l-.313 4.674c.458 0 .66-.21.916-.457l2.199-2.138 4.574 3.379c.843.464 1.45.225 1.66-.782l2.996-14.116c.307-1.23-.47-1.787-1.208-1.527z"/>
@@ -260,6 +266,14 @@
       document.getElementById('rc-user').textContent = '@' + (data.roblox_username || data.display_name || 'Player');
       document.getElementById('rc-time').textContent = data.created_at ? new Date(data.created_at).toLocaleTimeString() : new Date().toLocaleTimeString();
       document.getElementById('rc-track').href = '/my-account';
+      if (data.redeem_code) {
+        const rb = document.getElementById('rc-redeem-box');
+        const rc = document.getElementById('rc-redeem-code');
+        if (rb && rc) {
+          rc.textContent = data.redeem_code;
+          rb.style.display = 'block';
+        }
+      }
       const tgBtn = document.getElementById('rc-tg-btn');
       if (tgBtn) tgBtn.href = '/check-order?order_id=' + encodeURIComponent(data.order_id);
 
