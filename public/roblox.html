@@ -696,8 +696,14 @@ function sum(e) {
 function ready() {
   if (!$("pay")) return;
   if (G === 'tiktok' || G.startsWith('b2g_')) {
-    const val = $("pid").value.trim();
-    uname = val.length >= 3 ? val : "";
+    const isGift = G.startsWith('b2g_') && (G.includes('gift') || G.includes('card') || G.includes('voucher'));
+    if (isGift) {
+      uname = "giftcard";
+      if ($("pid") && !$("pid").value.trim()) $("pid").value = "giftcard";
+    } else {
+      const val = $("pid").value.trim();
+      uname = val.length >= 3 ? val : "";
+    }
   }
   sum();
   $("pay").disabled = !(pkg && uname && $("pid").value.trim() && $("agree").checked);
@@ -767,14 +773,21 @@ async function loadDynamicPackages() {
         if ($("modal-summary-game-hint")) $("modal-summary-game-hint").textContent = "Check your TikTok video link before completing payment.";
       } else if (G.startsWith('b2g_')) {
         const isGift = G.includes('gift') || G.includes('card') || G.includes('voucher');
-        if (step1Title) step1Title.textContent = isGift ? "Enter your Email (to receive Redeem Code)" : "Enter your Player ID";
-        if (input) {
-          input.placeholder = isGift ? "Enter your Email (e.g. name@gmail.com)" : "Enter your Player ID";
-          input.maxLength = 100;
+        const step1Card = step1Title ? step1Title.closest('.step') : null;
+        if (isGift && step1Card) {
+          step1Card.style.display = "none";
+          if (input) input.value = "giftcard";
+          uname = "giftcard";
+        } else {
+          if (step1Title) step1Title.textContent = "Enter your Player ID";
+          if (input) {
+            input.placeholder = "Enter your Player ID";
+            input.maxLength = 100;
+          }
         }
         if (chkBtnWrap) chkBtnWrap.style.display = "none";
-        if (agreeText) agreeText.textContent = isGift ? "I agree to the terms and confirm my email is correct." : "I agree to the terms and confirm my Player ID is correct.";
-        if (suLabel) suLabel.textContent = isGift ? "Email" : "Player ID";
+        if (agreeText) agreeText.textContent = isGift ? "I agree to the terms and conditions." : "I agree to the terms and confirm my Player ID is correct.";
+        if (suLabel) suLabel.textContent = isGift ? "Delivery" : "Player ID";
         if (badgeVerify) badgeVerify.textContent = isGift ? "Instant Redeem Code" : "Instant Top-up";
       } else {
         if (step1Title) step1Title.textContent = "Enter your account";
@@ -1144,14 +1157,21 @@ $("pay").onclick = async () => {
         });
       } else if (G.startsWith('b2g_')) {
         const isGift = G.includes('gift') || G.includes('card') || G.includes('voucher');
-        if (step1Title) step1Title.textContent = isGift ? "Enter your Email (to receive Redeem Code)" : "Enter your Player ID";
-        if (input) {
-          input.placeholder = isGift ? "Enter your Email (e.g. name@gmail.com)" : "Enter your Player ID";
-          input.maxLength = 100;
+        const step1Card = step1Title ? step1Title.closest('.step') : null;
+        if (isGift && step1Card) {
+          step1Card.style.display = "none";
+          if (input) input.value = "giftcard";
+          uname = "giftcard";
+        } else {
+          if (step1Title) step1Title.textContent = "Enter your Player ID";
+          if (input) {
+            input.placeholder = "Enter your Player ID";
+            input.maxLength = 100;
+          }
         }
         if (chkBtnWrap) chkBtnWrap.style.display = "none";
-        if (agreeText) agreeText.textContent = isGift ? "I agree to the terms and confirm my email is correct." : "I agree to the terms and confirm my Player ID is correct.";
-        if (suLabel) suLabel.textContent = isGift ? "Email" : "Player ID";
+        if (agreeText) agreeText.textContent = isGift ? "I agree to the terms and conditions." : "I agree to the terms and confirm my Player ID is correct.";
+        if (suLabel) suLabel.textContent = isGift ? "Delivery" : "Player ID";
         if (badgeVerify) badgeVerify.textContent = isGift ? "Instant Redeem Code" : "Instant Top-up";
       } else {
         toast(j?.error || "Payment failed");
