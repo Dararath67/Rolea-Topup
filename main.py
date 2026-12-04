@@ -1467,16 +1467,25 @@ async def fulfill_bay2game_order(order: Dict[str, Any], is_reorder: bool = False
         b2g_oid = res.get("order_id") or (res.get("data") or {}).get("order_id") or res.get("trx_id") or ""
 
         if is_ok and (b2g_oid or status_str in ("success", "ok", "completed")):
+            d_obj = res.get("data") if isinstance(res.get("data"), dict) else {}
+            r_code = str(
+                res.get("code") or res.get("redeem_code") or res.get("voucher") or res.get("pin") or res.get("serial")
+                or d_obj.get("code") or d_obj.get("redeem_code") or d_obj.get("voucher") or d_obj.get("pin") or d_obj.get("serial")
+                or ""
+            ).strip()
             order["bay2game_ordered"] = True
             order["bay2game_order_id"] = str(b2g_oid or f"B2G-{oid}")
             order["bay2game_status"] = "ordered"
             order["bay2game_error"] = ""
+            if r_code:
+                order["redeem_code"] = r_code
+                order["label"] = f"Redeem Code: {r_code}"
             order["delivered"] = True
             order["status"] = "completed"
             order["step"] = "completed"
             save_orders()
             asyncio.create_task(_send_bay2game_tg_alert(order, "success"))
-            return {"ok": True, "bay2game_order_id": order["bay2game_order_id"], "response": res}
+            return {"ok": True, "bay2game_order_id": order["bay2game_order_id"], "redeem_code": r_code, "response": res}
 
         err_msg = str(res.get("message") or res.get("error") or "Bay2Game order failed")
         if _is_insufficient_balance_msg(err_msg):
@@ -11051,6 +11060,29 @@ async def admin_bay2game_toggle(request: Request):
         save_games()
     save_bay2game()
     return {"ok": True, "game_key": gkey, "enabled": enabled}
+
+@app.get("/api/admin/bay2game/packages/{game_key}")
+async def admin_bay2game_get_packages(game_key: str):
+    g_pkgs = [p for p in packages if p.get("game") == game_key]
+    return {"ok": True, "packages": g_pkgs}
+
+@app.post("/api/admin/bay2game/price")
+async def admin_bay2game_update_price(request: Request):
+    body = await request.json() if (await request.body()) else {}
+    pkg_id = str(body.get("package_id") or "").strip()
+    try:
+        new_price = round(float(body.get("price") or 0), 2)
+    except Exception:
+        return JSONResponse(status_code=400, content={"ok": False, "error": "Invalid price"})
+    if new_price < 0.01:
+        return JSONResponse(status_code=400, content={"ok": False, "error": "Price must be at least $0.01"})
+    pkg = next((p for p in packages if p.get("id") == pkg_id), None)
+    if not pkg:
+        return JSONResponse(status_code=404, content={"ok": False, "error": "Package not found"})
+    pkg["price"] = new_price
+    pkg["custom_price"] = True
+    save_packages()
+    return {"ok": True, "package_id": pkg_id, "price": new_price}
 
 @app.post("/api/admin/orders/{order_id}/reorder")
 async def admin_bay2game_reorder(order_id: str):
