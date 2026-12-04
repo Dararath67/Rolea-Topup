@@ -6324,12 +6324,13 @@ async def get_public_packages(game: Optional[str] = None):
             if not pid:
                 continue
             pkg_id = f"b2g_pkg_{game}_{pid}"
-            price_val = round(float(p.get("price") or p.get("amount") or 0), 2)
+            price_val = round(float(p.get("sell_price") or p.get("price") or p.get("amount") or 0), 2)
             packages.append({
                 "id": pkg_id,
                 "game": game,
                 "name": str(p.get("name") or p.get("title") or f"Package {pid}"),
                 "price": price_val,
+                "api_price": price_val,
                 "ok": 1,
                 "in_stock": p.get("in_stock", True) is not False,
                 "provider": "bay2game",
@@ -11070,12 +11071,13 @@ async def admin_bay2game_toggle(request: Request):
                 if not pid:
                     continue
                 pkg_id = f"b2g_pkg_{gkey}_{pid}"
-                price_val = round(float(p.get("price") or p.get("amount") or 0), 2)
+                price_val = round(float(p.get("sell_price") or p.get("price") or p.get("amount") or 0), 2)
                 packages.append({
                     "id": pkg_id,
                     "game": gkey,
                     "name": str(p.get("name") or p.get("title") or f"Package {pid}"),
                     "price": price_val,
+                    "api_price": price_val,
                     "ok": 1,
                     "in_stock": p.get("in_stock", True) is not False,
                     "provider": "bay2game",
@@ -11090,6 +11092,21 @@ async def admin_bay2game_toggle(request: Request):
 @app.get("/api/admin/bay2game/packages/{game_key}")
 async def admin_bay2game_get_packages(game_key: str):
     g_pkgs = [p for p in packages if p.get("game") == game_key]
+    if g_pkgs and any(float(p.get("api_price") or 0) == 0 for p in g_pkgs) and game_key in games:
+        game_code = games[game_key].get("bay2game_game_code") or game_key[4:]
+        prod_res = await _bay2game_request("products", {"game_code": game_code}, method="GET")
+        prods = prod_res.get("data") if isinstance(prod_res.get("data"), list) else (prod_res.get("products") if isinstance(prod_res.get("products"), list) else [])
+        price_map = {str(p.get("id") or p.get("product_id") or p.get("code") or "").strip(): round(float(p.get("sell_price") or p.get("price") or p.get("amount") or 0), 2) for p in prods}
+        changed = False
+        for gp in g_pkgs:
+            bpid = str(gp.get("bay2game_product_id") or "")
+            if bpid in price_map and price_map[bpid] > 0:
+                gp["api_price"] = price_map[bpid]
+                if not gp.get("custom_price") and float(gp.get("price") or 0) == 0:
+                    gp["price"] = price_map[bpid]
+                changed = True
+        if changed:
+            save_packages()
     return {"ok": True, "packages": g_pkgs}
 
 @app.post("/api/admin/bay2game/price")
