@@ -2908,28 +2908,49 @@
 
     <!-- TAB: ADMIN SECURITY & ACCESS CONTROL -->
     <div class="tab-content" id="tab-bay2game" style="display:none">
-      <div class="card" style="margin-bottom:20px">
-        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:14px">
-          <div>
-            <h3 style="margin:0;font-size:16px;color:#0f172a">Bay2Game API Connection</h3>
-            <p style="margin:4px 0 0;font-size:12.5px;color:#64748b">Connect to <code>https://api.bay2game.xyz/api</code> to sync all games, toggle ON/OFF for frontend, and auto-fulfill orders.</p>
+      <div class="card" style="margin-bottom:18px;border:1px solid #e2e8f0;border-radius:16px;padding:20px;background:linear-gradient(135deg,#ffffff 0%,#f8fafc 100%)">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-bottom:16px">
+          <div style="display:flex;align-items:center;gap:12px">
+            <div style="width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#2563eb,#3b82f6);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(37,99,235,.25)">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/></svg>
+            </div>
+            <div>
+              <div style="display:flex;align-items:center;gap:8px">
+                <h3 style="margin:0;font-size:17px;font-weight:800;color:#0f172a">Bay2Game API</h3>
+                <span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#ecfdf5;color:#059669;border:1px solid #a7f3d0">Connected</span>
+              </div>
+              <p id="b2g-sync-status" style="margin:3px 0 0;font-size:12px;color:#64748b">Sync games from api.bay2game.xyz &amp; control frontend visibility.</p>
+            </div>
           </div>
-          <button class="btn-top primary" type="button" onclick="syncBay2Game()" id="btn-b2g-sync">Sync Games from API</button>
+          <button class="btn-top primary" type="button" onclick="syncBay2Game()" id="btn-b2g-sync" style="padding:10px 18px;border-radius:10px;font-weight:700;display:inline-flex;align-items:center;gap:7px">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            Sync Games from API
+          </button>
         </div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-          <input type="password" id="b2g-api-key" placeholder="Enter Bay2Game API Key..." style="flex:1;min-width:240px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:13px">
-          <button class="btn-top" type="button" onclick="saveBay2GameKey()">Save API Key</button>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:#fff;padding:10px 12px;border:1px solid #e2e8f0;border-radius:12px">
+          <span style="font-size:12px;font-weight:700;color:#475569;white-space:nowrap">API Key:</span>
+          <input type="password" id="b2g-api-key" placeholder="•••••••• (Saved & Encrypted)" style="flex:1;min-width:200px;padding:7px 10px;border:1px solid #e2e8f0;border-radius:8px;font-size:13px;background:#f8fafc">
+          <button class="btn-top" type="button" onclick="saveBay2GameKey()" style="padding:8px 14px;border-radius:8px;font-size:12.5px;font-weight:700">Save Key</button>
         </div>
-        <div id="b2g-sync-status" style="margin-top:10px;font-size:12px;color:#475569"></div>
       </div>
 
-      <div class="card">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
-          <h3 style="margin:0;font-size:15px;color:#0f172a">All Games from Bay2Game API</h3>
-          <span id="b2g-game-count" style="font-size:12px;font-weight:700;color:#2563eb;background:#eff6ff;padding:4px 10px;border-radius:999px">0 Games</span>
+      <div class="card" style="border:1px solid #e2e8f0;border-radius:16px;padding:20px">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px">
+          <div style="display:flex;align-items:center;gap:10px">
+            <h3 style="margin:0;font-size:15.5px;font-weight:800;color:#0f172a">Games Catalog</h3>
+            <span id="b2g-game-count" style="font-size:12px;font-weight:700;color:#2563eb;background:#eff6ff;padding:3px 10px;border-radius:999px">0 Games</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1;justify-content:flex-end">
+            <input type="text" id="b2g-search" oninput="filterBay2GameList()" placeholder="Search game name or code..." style="padding:8px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:13px;min-width:210px">
+            <select id="b2g-filter-state" onchange="filterBay2GameList()" style="padding:8px 10px;border:1px solid #cbd5e1;border-radius:10px;font-size:13px;background:#fff;color:#334155;font-weight:600">
+              <option value="all">All Games</option>
+              <option value="on">ON (Enabled)</option>
+              <option value="off">OFF (Hidden)</option>
+            </select>
+          </div>
         </div>
-        <div id="b2g-games-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px">
-          <div style="color:#64748b;font-size:13px">Click "Sync Games from API" to load games.</div>
+        <div id="b2g-games-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px">
+          <div style="color:#64748b;font-size:13px;padding:20px 0">Click "Sync Games from API" above to load all games.</div>
         </div>
       </div>
     </div>
@@ -8092,32 +8113,55 @@ async function loadBay2GameTab() {
   }
 }
 
+let _b2gCachedCategories = [];
+let _b2gCachedEnabledMap = {};
+
 function renderBay2GameList(categories, enabledMap) {
+  _b2gCachedCategories = categories || [];
+  _b2gCachedEnabledMap = enabledMap || {};
+  filterBay2GameList();
+}
+
+function filterBay2GameList() {
   const listEl = document.getElementById('b2g-games-list');
   const countEl = document.getElementById('b2g-game-count');
-  if (countEl) countEl.textContent = `${categories.length} Games`;
-  if (!listEl) return;
-  if (!categories.length) {
-    listEl.innerHTML = '<div style="color:#64748b;font-size:13px">No games found. Enter your Bay2Game API Key and click "Sync Games from API".</div>';
-    return;
-  }
-  listEl.innerHTML = categories.map(c => {
+  const q = (document.getElementById('b2g-search')?.value || '').trim().toLowerCase();
+  const stateFilter = document.getElementById('b2g-filter-state')?.value || 'all';
+
+  const filtered = _b2gCachedCategories.filter(c => {
     const cid = String(c.game_code || c.id || c.category_id || c.slug || c.name || '').trim();
     const gkey = 'b2g_' + cid.toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, '');
-    const isOn = Boolean(enabledMap[gkey]);
+    const isOn = Boolean(_b2gCachedEnabledMap[gkey]);
+    const name = String(c.name || c.title || cid).toLowerCase();
+    if (q && !name.includes(q) && !cid.toLowerCase().includes(q)) return false;
+    if (stateFilter === 'on' && !isOn) return false;
+    if (stateFilter === 'off' && isOn) return false;
+    return true;
+  });
+
+  if (countEl) countEl.textContent = `${filtered.length} / ${_b2gCachedCategories.length} Games`;
+  if (!listEl) return;
+  if (!filtered.length) {
+    listEl.innerHTML = '<div style="color:#64748b;font-size:13px;padding:16px 0">No games match your filter.</div>';
+    return;
+  }
+  listEl.innerHTML = filtered.map(c => {
+    const cid = String(c.game_code || c.id || c.category_id || c.slug || c.name || '').trim();
+    const gkey = 'b2g_' + cid.toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, '');
+    const isOn = Boolean(_b2gCachedEnabledMap[gkey]);
     const name = c.name || c.title || cid;
     const img = c.image_url || c.image || c.logo || c.icon || '/media/rolea-logo.webp';
     return `
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid #e2e8f0;border-radius:12px;background:#fff">
-        <div style="display:flex;align-items:center;gap:10px;min-width:0">
-          <img src="${escHtml(img)}" onerror="this.src='/media/rolea-logo.webp'" style="width:40px;height:40px;border-radius:10px;object-fit:cover;border:1px solid #e2e8f0;flex-shrink:0">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid ${isOn ? '#bbf7d0' : '#e2e8f0'};border-radius:14px;background:${isOn ? '#f0fdf4' : '#fff'};transition:all .15s ease">
+        <div style="display:flex;align-items:center;gap:11px;min-width:0">
+          <img src="${escHtml(img)}" onerror="this.src='/media/rolea-logo.webp'" style="width:44px;height:44px;border-radius:11px;object-fit:cover;border:1px solid #e2e8f0;flex-shrink:0;background:#f8fafc">
           <div style="min-width:0">
             <div style="font-weight:700;font-size:13.5px;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHtml(name)}</div>
-            <div style="font-size:11px;color:#64748b">ID: ${escHtml(cid)}</div>
+            <div style="font-size:11px;color:#64748b;font-family:monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHtml(cid)}</div>
           </div>
         </div>
         <button type="button" onclick="toggleBay2Game('${escJsArg(gkey)}', ${!isOn})"
-          style="padding:6px 14px;border-radius:999px;font-size:12px;font-weight:700;border:none;cursor:pointer;flex-shrink:0;background:${isOn ? '#10b981' : '#e2e8f0'};color:${isOn ? '#fff' : '#475569'}">
+          style="padding:6px 14px;border-radius:999px;font-size:12px;font-weight:800;border:none;cursor:pointer;flex-shrink:0;transition:all .15s ease;background:${isOn ? '#10b981' : '#cbd5e1'};color:${isOn ? '#fff' : '#334155'};box-shadow:${isOn ? '0 2px 6px rgba(16,185,129,.3)' : 'none'}">
           ${isOn ? 'ON' : 'OFF'}
         </button>
       </div>
