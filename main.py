@@ -6427,6 +6427,45 @@ async def check_player_id(request: Request):
     if not query:
         return JSONResponse(status_code=400, content={"ok": False, "error": "Please enter a valid username or ID."})
 
+    if game and str(game).startswith("b2g_"):
+        vng_key = (os.environ.get("VNGZZ_API_KEY") or "pwkCw4Sly7CIWLBLtajJP4LSZ7MC2k8O").strip()
+        raw_code = str(game)[4:].lower()
+        if "freefire" in raw_code:
+            v_game = "freefire"
+        elif "mlbb" in raw_code or "mobile_legends" in raw_code:
+            v_game = "mlbb"
+        elif "pubg" in raw_code:
+            v_game = "pubgm"
+        elif "valorant" in raw_code:
+            v_game = "valorant"
+        elif "genshin" in raw_code:
+            v_game = "genshin"
+        elif "hok" in raw_code or "honor_of_kings" in raw_code:
+            v_game = "hok"
+        else:
+            v_game = raw_code.split("_")[0]
+        zid = str(server_id or body.get("zone_id") or "").strip()
+        try:
+            async with httpx.AsyncClient(timeout=10.0) as client:
+                r = await client.get(
+                    "https://www.vngzz2game.site/api/v1/game/check_id",
+                    params={"game": v_game, "userid": query, "serverid": zid, "api_key": vng_key},
+                    headers={"X-API-Key": vng_key, "Authorization": f"Bearer {vng_key}"}
+                )
+                d = r.json()
+                if d.get("valid") is True and d.get("username"):
+                    return {
+                        "ok": True,
+                        "username": d["username"],
+                        "displayName": d["username"],
+                        "region": d.get("region", ""),
+                        "avatar": games.get(game, {}).get("logo") or "/media/rolea-logo.webp",
+                        "verified": True,
+                    }
+                return JSONResponse(status_code=404, content={"ok": False, "error": d.get("message") or "Player ID not found. Please check ID & Server."})
+        except Exception as e:
+            return JSONResponse(status_code=500, content={"ok": False, "error": f"Check ID error: {e}"})
+
     if game == "roblox":
         r_key = f"rolea:roblox_user:{query.lower()}"
         cached_u = cache_get(r_key)
