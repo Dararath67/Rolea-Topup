@@ -173,8 +173,9 @@
           <span class="step-num">1</span>
           <h4 id="step1-title">Enter your account</h4>
         </div>
-        <div class="row">
-          <input type="text" id="pid" inputmode="text" maxlength="25" placeholder="Roblox Username (e.g. Cambodia546)" autocomplete="off">
+        <div class="row" style="display:flex;gap:10px;flex-wrap:wrap">
+          <input type="text" id="pid" inputmode="text" maxlength="25" placeholder="Roblox Username (e.g. Cambodia546)" autocomplete="off" style="flex:2;min-width:150px">
+          <input type="text" id="zid" inputmode="text" maxlength="30" placeholder="Server ID (e.g. 1234)" autocomplete="off" style="display:none;flex:1;min-width:110px">
         </div>
         <p style="margin-top:12px">
           <button class="btn sm" id="chk" type="button">Check username</button>
@@ -787,13 +788,17 @@ async function loadDynamicPackages() {
           }
           uname = "giftcard";
         } else {
-          if (step1Title) step1Title.textContent = "Enter your Player ID";
+          const needsZone = Boolean(gameInfo && (gameInfo.requires_zone || (Array.isArray(gameInfo.game_fields) && gameInfo.game_fields.length > 1))) || G.includes('mlbb') || G.includes('mobile_legends');
+          if (step1Title) step1Title.textContent = needsZone ? "Enter ID & Server" : "Enter your Player ID";
           if (input) {
-            input.placeholder = "Enter your Player ID";
+            input.placeholder = needsZone ? "User ID (e.g. 12345678)" : "Enter your Player ID";
             input.maxLength = 100;
           }
+          if ($("zid")) $("zid").style.display = needsZone ? "block" : "none";
+          if (chkBtnWrap) chkBtnWrap.style.display = "block";
+          if ($("chk")) $("chk").textContent = "Check ID";
         }
-        if (chkBtnWrap) chkBtnWrap.style.display = "none";
+        if (!isGift && chkBtnWrap) chkBtnWrap.style.display = "block";
         if (agreeText) agreeText.textContent = isGift ? "I agree to the terms and conditions." : "I agree to the terms and confirm my Player ID is correct.";
         if (suLabel) suLabel.textContent = isGift ? "Delivery" : "Player ID";
         if (badgeVerify) badgeVerify.textContent = isGift ? "Instant Redeem Code" : "Instant Top-up";
@@ -1114,6 +1119,7 @@ $("pay").onclick = async () => {
       game: G,
       package_id: pkg,
       player_id: $("pid").value.trim(),
+      zone_id: $("zid") ? $("zid").value.trim() : "",
       username: uname,
       checkout_ref: checkout.order_id,
       receipt_token: checkout.token,
@@ -1186,13 +1192,17 @@ $("pay").onclick = async () => {
           }
           uname = "giftcard";
         } else {
-          if (step1Title) step1Title.textContent = "Enter your Player ID";
+          const needsZone = Boolean(gameInfo && (gameInfo.requires_zone || (Array.isArray(gameInfo.game_fields) && gameInfo.game_fields.length > 1))) || G.includes('mlbb') || G.includes('mobile_legends');
+          if (step1Title) step1Title.textContent = needsZone ? "Enter ID & Server" : "Enter your Player ID";
           if (input) {
-            input.placeholder = "Enter your Player ID";
+            input.placeholder = needsZone ? "User ID (e.g. 12345678)" : "Enter your Player ID";
             input.maxLength = 100;
           }
+          if ($("zid")) $("zid").style.display = needsZone ? "block" : "none";
+          if (chkBtnWrap) chkBtnWrap.style.display = "block";
+          if ($("chk")) $("chk").textContent = "Check ID";
         }
-        if (chkBtnWrap) chkBtnWrap.style.display = "none";
+        if (!isGift && chkBtnWrap) chkBtnWrap.style.display = "block";
         if (agreeText) agreeText.textContent = isGift ? "I agree to the terms and conditions." : "I agree to the terms and confirm my Player ID is correct.";
         if (suLabel) suLabel.textContent = isGift ? "Delivery" : "Player ID";
         if (badgeVerify) badgeVerify.textContent = isGift ? "Instant Redeem Code" : "Instant Top-up";
