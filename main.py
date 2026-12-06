@@ -6568,12 +6568,20 @@ async def check_player_id(request: Request):
             v_game = raw_code.split("_")[0]
         zid = str(server_id or body.get("zone_id") or "").strip()
         try:
-            async with httpx.AsyncClient(timeout=10.0) as client:
-                r = await client.get(
-                    "https://www.vngzz2game.site/api/v1/game/check_id",
-                    params={"game": v_game, "userid": query, "serverid": zid, "api_key": vng_key},
-                    headers={"X-API-Key": vng_key, "Authorization": f"Bearer {vng_key}"}
-                )
+            try:
+                async with httpx.AsyncClient(timeout=10.0) as client:
+                    r = await client.get(
+                        "https://www.vngzz2game.site/api/v1/game/check_id",
+                        params={"game": v_game, "userid": query, "serverid": zid, "api_key": vng_key},
+                        headers={"X-API-Key": vng_key, "Authorization": f"Bearer {vng_key}"}
+                    )
+            except FileNotFoundError:
+                async with httpx.AsyncClient(timeout=10.0, verify=False) as client:
+                    r = await client.get(
+                        "https://www.vngzz2game.site/api/v1/game/check_id",
+                        params={"game": v_game, "userid": query, "serverid": zid, "api_key": vng_key},
+                        headers={"X-API-Key": vng_key, "Authorization": f"Bearer {vng_key}"}
+                    )
                 try:
                     d = r.json()
                 except Exception:
