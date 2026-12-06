@@ -2936,9 +2936,14 @@
 
       <div class="card" style="border:1px solid #e2e8f0;border-radius:16px;padding:20px">
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px">
-          <div style="display:flex;align-items:center;gap:10px">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
             <h3 style="margin:0;font-size:15.5px;font-weight:800;color:#0f172a">Games Catalog</h3>
             <span id="b2g-game-count" style="font-size:12px;font-weight:700;color:#2563eb;background:#eff6ff;padding:3px 10px;border-radius:999px">0 Games</span>
+            <div style="display:inline-flex;gap:4px;margin-left:6px;background:#f1f5f9;padding:3px;border-radius:10px">
+              <button type="button" onclick="setB2GApiFilter('all', this)" class="b2g-api-tab active" style="padding:5px 10px;border-radius:8px;border:none;font-size:12px;font-weight:700;cursor:pointer;background:#2563eb;color:#fff">All</button>
+              <button type="button" onclick="setB2GApiFilter('api1', this)" class="b2g-api-tab" style="padding:5px 10px;border-radius:8px;border:none;font-size:12px;font-weight:700;cursor:pointer;background:transparent;color:#475569">API 1 (Games)</button>
+              <button type="button" onclick="setB2GApiFilter('vngzz', this)" class="b2g-api-tab" style="padding:5px 10px;border-radius:8px;border:none;font-size:12px;font-weight:700;cursor:pointer;background:transparent;color:#475569">API 2 (Vngzz)</button>
+            </div>
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1;justify-content:flex-end">
             <input type="text" id="b2g-search" oninput="filterBay2GameList()" placeholder="Search game name or code..." style="padding:8px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:13px;min-width:210px">
@@ -8115,6 +8120,20 @@ async function loadBay2GameTab() {
 
 let _b2gCachedCategories = [];
 let _b2gCachedEnabledMap = {};
+let _b2gApiFilter = 'all';
+
+function setB2GApiFilter(mode, btnEl) {
+  _b2gApiFilter = mode || 'all';
+  document.querySelectorAll('.b2g-api-tab').forEach(b => {
+    b.style.background = 'transparent';
+    b.style.color = '#475569';
+  });
+  if (btnEl) {
+    btnEl.style.background = '#2563eb';
+    btnEl.style.color = '#fff';
+  }
+  filterBay2GameList();
+}
 
 function renderBay2GameList(categories, enabledMap) {
   _b2gCachedCategories = categories || [];
@@ -8130,6 +8149,9 @@ function filterBay2GameList() {
 
   const filtered = _b2gCachedCategories.filter(c => {
     const cid = String(c.game_code || c.id || c.category_id || c.slug || c.name || '').trim();
+    const isVngzz = c.api_source === 'vngzz' || cid.startsWith('vngzz_');
+    if (_b2gApiFilter === 'vngzz' && !isVngzz) return false;
+    if (_b2gApiFilter === 'api1' && isVngzz) return false;
     const gkey = 'b2g_' + cid.toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, '');
     const isOn = Boolean(_b2gCachedEnabledMap[gkey]);
     const name = String(c.name || c.title || cid).toLowerCase();

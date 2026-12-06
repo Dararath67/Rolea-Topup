@@ -11054,11 +11054,22 @@ async def admin_bay2game_get_games():
     cats = list(bay2game_data.get("categories", []))
     enabled_map = dict(bay2game_data.get("enabled_games", {}))
     # Include Vngzz2Game Free Fire Like & Robux Send in the catalog
+    if not any(c.get("game_code") == "vngzz_robux_send" for c in cats):
+        cats.insert(0, {
+            "game_code": "vngzz_robux_send",
+            "name": "Robux Send (Vngzz API)",
+            "image_url": "/media/robux-coin.svg",
+            "api_source": "vngzz",
+            "game_fields": ["userid"]
+        })
+        if "b2g_vngzz_robux_send" not in enabled_map:
+            enabled_map["b2g_vngzz_robux_send"] = bool(games.get("roblox", {}).get("enabled", True))
     if not any(c.get("game_code") == "vngzz_freefire_like" for c in cats):
         cats.insert(0, {
             "game_code": "vngzz_freefire_like",
             "name": "Free Fire Like (Vngzz API)",
             "image_url": "/media/freefire-thumb.svg",
+            "api_source": "vngzz",
             "game_fields": ["userid"]
         })
         if "b2g_vngzz_freefire_like" not in enabled_map:
