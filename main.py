@@ -11051,12 +11051,24 @@ async def admin_bootstrap(request: Request):
 
 @app.get("/api/admin/bay2game/games")
 async def admin_bay2game_get_games():
+    cats = list(bay2game_data.get("categories", []))
+    enabled_map = dict(bay2game_data.get("enabled_games", {}))
+    # Include Vngzz2Game Free Fire Like & Robux Send in the catalog
+    if not any(c.get("game_code") == "vngzz_freefire_like" for c in cats):
+        cats.insert(0, {
+            "game_code": "vngzz_freefire_like",
+            "name": "Free Fire Like (Vngzz API)",
+            "image_url": "/media/freefire-thumb.svg",
+            "game_fields": ["userid"]
+        })
+        if "b2g_vngzz_freefire_like" not in enabled_map:
+            enabled_map["b2g_vngzz_freefire_like"] = bool(games.get("freefire_like", {}).get("enabled", False))
     return {
         "ok": True,
         "has_api_key": bool(_get_bay2game_api_key()),
-        "categories": bay2game_data.get("categories", []),
+        "categories": cats,
         "products": bay2game_data.get("products", []),
-        "enabled_games": bay2game_data.get("enabled_games", {}),
+        "enabled_games": enabled_map,
         "last_sync": bay2game_data.get("last_sync"),
     }
 
