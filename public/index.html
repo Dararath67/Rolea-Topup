@@ -340,11 +340,25 @@ fetch('/api/flash-sale').then(r => r.json()).then(j => {
     let ctx = null;
     let loopTimer = null;
     let audioEl = null;
+    let ytFrame = null;
+    let ytVideoId = '';
     let isPlaying = false;
     let bgmEnabled = true;
     let bgmUrl = '';
     let bgmVolume = 0.25;
     let muted = localStorage.getItem('rolea_bgm_muted') === '1';
+
+    function extractYtId(url) {
+      if (!url) return '';
+      const m = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+      return m ? m[1] : '';
+    }
+
+    function ytCmd(func, args) {
+      if (ytFrame && ytFrame.contentWindow) {
+        ytFrame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: args || [] }), 'https://www.youtube.com');
+      }
+    }
 
     // Gentle pentatonic music-box melody (C5, E5, G5, A5, G5, E5, D5, E5)
     const notes = [523.25, 659.25, 783.99, 880.00, 783.99, 659.25, 587.33, 659.25];
@@ -373,6 +387,28 @@ fetch('/api/flash-sale').then(r => r.json()).then(j => {
 
     function startMusic() {
       if (!bgmEnabled || muted || isPlaying) return;
+      const ytId = extractYtId(bgmUrl);
+      if (ytId) {
+        if (!ytFrame || ytVideoId !== ytId) {
+          if (ytFrame) ytFrame.remove();
+          ytVideoId = ytId;
+          ytFrame = document.createElement('iframe');
+          ytFrame.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;border:0;left:-9999px;top:-9999px';
+          ytFrame.allow = 'autoplay; encrypted-media';
+          ytFrame.src = `https://www.youtube.com/embed/${ytId}?autoplay=1&loop=1&playlist=${ytId}&enablejsapi=1&controls=0`;
+          ytFrame.addEventListener('load', () => {
+            ytCmd('setVolume', [Math.round(bgmVolume * 100)]);
+            if (!muted) ytCmd('playVideo');
+          });
+          document.body.appendChild(ytFrame);
+        } else {
+          ytCmd('setVolume', [Math.round(bgmVolume * 100)]);
+          ytCmd('playVideo');
+        }
+        isPlaying = true;
+        updateBtn();
+        return;
+      }
       if (bgmUrl && /^(https?:\/\/|\/)/i.test(bgmUrl)) {
         if (!audioEl || audioEl.src !== bgmUrl) {
           if (audioEl) { audioEl.pause(); }
@@ -404,6 +440,7 @@ fetch('/api/flash-sale').then(r => r.json()).then(j => {
 
     function stopMusic() {
       isPlaying = false;
+      if (ytFrame) ytCmd('pauseVideo');
       if (audioEl) { audioEl.pause(); }
       if (loopTimer) { clearInterval(loopTimer); loopTimer = null; }
       updateBtn();
