@@ -1599,10 +1599,18 @@ async def _send_bay2game_tg_alert(order: Dict[str, Any], state: str, err_msg: st
         )
         if err_msg:
             msg += f"\n💬 <b>Note:</b> {err_msg}"
+        tg_payload: Dict[str, Any] = {"chat_id": chat_id, "text": msg, "parse_mode": "HTML"}
+        if state in ("failed", "insufficient_balance") and oid:
+            tg_payload["reply_markup"] = {
+                "inline_keyboard": [[
+                    {"text": "🔄 Reorder (API)", "callback_data": f"b2g_reorder:{oid}"},
+                    {"text": "❌ Reject & Refund", "callback_data": f"reject:{oid}"}
+                ]]
+            }
         async with httpx.AsyncClient(timeout=10.0) as client:
             await client.post(
                 f"https://api.telegram.org/bot{token}/sendMessage",
-                json={"chat_id": chat_id, "text": msg, "parse_mode": "HTML"}
+                json=tg_payload
             )
     except Exception as e:
         print(f"[Bay2Game TG Alert] Error: {e}")
