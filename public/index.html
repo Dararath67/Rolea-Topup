@@ -332,5 +332,81 @@ fetch('/api/flash-sale').then(r => r.json()).then(j => {
 </script>
 <script src="/auth_wallet.js?v=20261110_v4"></script>
   <script src="/google_chooser.js?v=20261110_v2"></script>
+  <button id="rolea-bgm-btn" type="button" aria-label="Toggle Background Music" title="បើក/បិទភ្លេង" style="position:fixed;bottom:20px;left:20px;z-index:9990;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,0.45);background:rgba(255,255,255,0.88);backdrop-filter:blur(8px);box-shadow:0 4px 16px rgba(15,23,42,0.14);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:20px;transition:transform 0.15s ease">🔇</button>
+  <script>
+  (function () {
+    const btn = document.getElementById('rolea-bgm-btn');
+    if (!btn) return;
+    let ctx = null;
+    let loopTimer = null;
+    let isPlaying = false;
+    let muted = localStorage.getItem('rolea_bgm_muted') === '1';
+
+    // Gentle pentatonic music-box melody (C5, E5, G5, A5, G5, E5, D5, E5)
+    const notes = [523.25, 659.25, 783.99, 880.00, 783.99, 659.25, 587.33, 659.25];
+    let step = 0;
+
+    function playNote(freq) {
+      if (!ctx || ctx.state !== 'running') return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.045, now + 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.15);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 1.2);
+    }
+
+    function updateBtn() {
+      btn.textContent = (!muted && isPlaying) ? '🔊' : '🔇';
+    }
+
+    function startMusic() {
+      if (muted || isPlaying) return;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!ctx) ctx = new AudioCtx();
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      isPlaying = true;
+      updateBtn();
+      playNote(notes[step % notes.length]);
+      step++;
+      loopTimer = setInterval(() => {
+        if (!muted && isPlaying) {
+          playNote(notes[step % notes.length]);
+          step++;
+        }
+      }, 950);
+    }
+
+    function stopMusic() {
+      isPlaying = false;
+      if (loopTimer) { clearInterval(loopTimer); loopTimer = null; }
+      updateBtn();
+    }
+
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      muted = !muted;
+      localStorage.setItem('rolea_bgm_muted', muted ? '1' : '0');
+      if (muted) stopMusic();
+      else startMusic();
+    });
+
+    const autoStart = () => {
+      if (!muted && !isPlaying) startMusic();
+      document.removeEventListener('pointerdown', autoStart);
+      document.removeEventListener('keydown', autoStart);
+    };
+    document.addEventListener('pointerdown', autoStart, { passive: true });
+    document.addEventListener('keydown', autoStart, { passive: true });
+    updateBtn();
+  })();
+  </script>
 </body>
 </html>
