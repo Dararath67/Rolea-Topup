@@ -397,11 +397,13 @@ fetch('/api/flash-sale').then(r => r.json()).then(j => {
           ytFrame.allow = 'autoplay; encrypted-media';
           ytFrame.src = `https://www.youtube.com/embed/${ytId}?autoplay=1&loop=1&playlist=${ytId}&enablejsapi=1&controls=0`;
           ytFrame.addEventListener('load', () => {
+            ytCmd('unMute');
             ytCmd('setVolume', [Math.round(bgmVolume * 100)]);
             if (!muted) ytCmd('playVideo');
           });
           document.body.appendChild(ytFrame);
         } else {
+          ytCmd('unMute');
           ytCmd('setVolume', [Math.round(bgmVolume * 100)]);
           ytCmd('playVideo');
         }
@@ -457,9 +459,16 @@ fetch('/api/flash-sale').then(r => r.json()).then(j => {
     fetch('/api/settings').then(r => r.json()).then(st => {
       if (st && st.ok) {
         bgmEnabled = st.bgm_enabled !== false;
-        bgmUrl = (st.bgm_url || '').trim();
+        const newUrl = (st.bgm_url || '').trim();
         bgmVolume = Math.min(1, Math.max(0.05, parseFloat(st.bgm_volume) || 0.25));
-        if (!bgmEnabled) stopMusic();
+        const urlChanged = newUrl !== bgmUrl;
+        bgmUrl = newUrl;
+        if (!bgmEnabled) {
+          stopMusic();
+        } else if (urlChanged && isPlaying) {
+          stopMusic();
+          startMusic();
+        }
         updateBtn();
       }
     }).catch(() => {});
