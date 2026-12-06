@@ -698,11 +698,10 @@ function ready() {
   if (!$("pay")) return;
   if (G === 'tiktok' || G.startsWith('b2g_')) {
     const isGift = G.startsWith('b2g_') && (G.includes('gift') || G.includes('card') || G.includes('voucher'));
+    const val = $("pid").value.trim();
     if (isGift) {
-      uname = "giftcard";
-      if ($("pid") && !$("pid").value.trim()) $("pid").value = "giftcard";
+      uname = (val.includes('@') && val.includes('.')) ? val : "";
     } else {
-      const val = $("pid").value.trim();
       uname = val.length >= 3 ? val : "";
     }
   }
@@ -777,16 +776,18 @@ async function loadDynamicPackages() {
         const step1Card = step1Title ? step1Title.closest('.step') : null;
         if (isGift) {
           if (step1Card) step1Card.style.display = "block";
-          if (step1Title) step1Title.textContent = "Redeem Code";
+          if (step1Title) step1Title.textContent = "Enter Your Email";
           if (input) {
             input.value = "";
-            input.readOnly = true;
-            input.placeholder = "Redeem Code will appear here after payment";
-            input.style.background = "#f8fafc";
-            input.style.fontFamily = "monospace";
-            input.style.fontWeight = "700";
+            input.type = "email";
+            input.readOnly = false;
+            input.placeholder = "Enter Your Email Address (e.g. name@gmail.com)";
+            input.style.background = "";
+            input.style.fontFamily = "";
+            input.style.fontWeight = "";
           }
-          uname = "giftcard";
+          if (chkBtnWrap) chkBtnWrap.style.display = "none";
+          uname = "";
         } else {
           const needsZone = Boolean(gameInfo && (gameInfo.requires_zone || (Array.isArray(gameInfo.game_fields) && gameInfo.game_fields.length > 1))) || G.includes('mlbb') || G.includes('mobile_legends');
           if (step1Title) step1Title.textContent = needsZone ? "Enter ID & Server" : "Enter your Player ID";
@@ -1181,16 +1182,18 @@ $("pay").onclick = async () => {
         const step1Card = step1Title ? step1Title.closest('.step') : null;
         if (isGift) {
           if (step1Card) step1Card.style.display = "block";
-          if (step1Title) step1Title.textContent = "Redeem Code";
+          if (step1Title) step1Title.textContent = "Enter Your Email";
           if (input) {
             input.value = "";
-            input.readOnly = true;
-            input.placeholder = "Redeem Code will appear here after payment";
-            input.style.background = "#f8fafc";
-            input.style.fontFamily = "monospace";
-            input.style.fontWeight = "700";
+            input.type = "email";
+            input.readOnly = false;
+            input.placeholder = "Enter Your Email Address (e.g. name@gmail.com)";
+            input.style.background = "";
+            input.style.fontFamily = "";
+            input.style.fontWeight = "";
           }
-          uname = "giftcard";
+          if (chkBtnWrap) chkBtnWrap.style.display = "none";
+          uname = "";
         } else {
           const needsZone = Boolean(gameInfo && (gameInfo.requires_zone || (Array.isArray(gameInfo.game_fields) && gameInfo.game_fields.length > 1))) || G.includes('mlbb') || G.includes('mobile_legends');
           if (step1Title) step1Title.textContent = needsZone ? "Enter ID & Server" : "Enter your Player ID";
