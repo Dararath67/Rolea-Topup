@@ -1451,7 +1451,9 @@ async def fulfill_bay2game_order(order: Dict[str, Any], is_reorder: bool = False
         zone_id = str(order.get("zone_id") or order.get("server_id") or "").strip()
 
         payload: Dict[str, Any] = {
+            "product_code": b2g_product_id,
             "product_id": b2g_product_id,
+            "game_user_id": player_id,
             "player_id": player_id,
             "user_id": player_id,
             "reference_id": oid,
