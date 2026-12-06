@@ -6378,6 +6378,9 @@ async def get_public_settings():
             "home_banner": settings.get("home_banner", "/media/banner1.webp"),
             "roblox_banner": settings.get("roblox_banner", "/media/roblox-banner.webp"),
             "support_widget_enabled": bool(settings.get("support_widget_enabled", True)),
+            "bgm_enabled": bool(settings.get("bgm_enabled", True)),
+            "bgm_url": str(settings.get("bgm_url") or "").strip(),
+            "bgm_volume": float(settings.get("bgm_volume") or 0.25),
             "google_client_id": settings.get("google_client_id", "220196407393-n5m72vbjquni5g4uuo9bfpdrmmn41c24.apps.googleusercontent.com"),
             "turnstile_site_key": _get_turnstile_config()[0] if _get_turnstile_config()[1] else ""
         },

@@ -2062,6 +2062,24 @@
                 <span class="toggle-slider"></span>
               </label>
             </div>
+            <div class="form-group-modern" style="display:flex;align-items:center;justify-content:space-between;background:#f8fafc;padding:12px 14px;border-radius:10px;border:1px solid #e2e8f0;margin-bottom:14px">
+              <div>
+                <div style="font-weight:700;font-size:13px;color:#0f172a">Background Music (ភ្លេងលើវេបសាយ)</div>
+                <div style="font-size:11.5px;color:#64748b">បើក/បិទភ្លេង និងប៊ូតុង 🔊/🔇 នៅលើទំព័រដើម</div>
+              </div>
+              <label class="toggle-switch-label">
+                <input type="checkbox" id="set-bgm-enabled" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="form-group-modern">
+              <label>Background Music URL (MP3/OGG - ទុកទទេដើម្បីប្រើភ្លេងដើម)</label>
+              <input type="text" id="set-bgm-url" placeholder="https://example.com/music.mp3">
+            </div>
+            <div class="form-group-modern">
+              <label>Music Volume (0.05 - 1.0)</label>
+              <input type="number" id="set-bgm-volume" min="0.05" max="1" step="0.05" value="0.25">
+            </div>
             <div class="form-group-modern">
               <label>KHQR Merchant Name</label>
               <input type="text" id="set-khqr-merchant" value="Rolea" required>
@@ -4804,6 +4822,9 @@ async function loadData() {
         }
         document.getElementById('set-telegram').value = st.telegram_handle || 'Rothzz3';
         if (document.getElementById('set-support-enabled')) document.getElementById('set-support-enabled').checked = st.support_widget_enabled !== false;
+        if (document.getElementById('set-bgm-enabled')) document.getElementById('set-bgm-enabled').checked = st.bgm_enabled !== false;
+        if (document.getElementById('set-bgm-url')) document.getElementById('set-bgm-url').value = st.bgm_url || '';
+        if (document.getElementById('set-bgm-volume')) document.getElementById('set-bgm-volume').value = st.bgm_volume != null ? st.bgm_volume : 0.25;
         document.getElementById('set-khqr-merchant').value = st.khqr_merchant_name || 'Rolea';
         document.getElementById('set-khqr-acc').value = st.khqr_account || 'bakong@rolea';
         document.getElementById('set-auto-deliver').checked = !!st.auto_deliver;
@@ -5253,6 +5274,9 @@ document.getElementById('store-settings-form').addEventListener('submit', async 
   const raw_telegram = document.getElementById('set-telegram').value.trim();
   const telegram_handle = raw_telegram.replace(/^https?:\/\/(t\.me\/)?/, '').replace(/^@/, '').trim();
   const support_widget_enabled = document.getElementById('set-support-enabled') ? document.getElementById('set-support-enabled').checked : true;
+  const bgm_enabled = document.getElementById('set-bgm-enabled') ? document.getElementById('set-bgm-enabled').checked : true;
+  const bgm_url = document.getElementById('set-bgm-url') ? document.getElementById('set-bgm-url').value.trim() : '';
+  const bgm_volume = document.getElementById('set-bgm-volume') ? Math.min(1, Math.max(0.05, parseFloat(document.getElementById('set-bgm-volume').value) || 0.25)) : 0.25;
   const khqr_merchant_name = document.getElementById('set-khqr-merchant').value.trim();
   const khqr_account = document.getElementById('set-khqr-acc').value.trim();
   const auto_deliver = document.getElementById('set-auto-deliver').checked;
@@ -5272,7 +5296,7 @@ document.getElementById('store-settings-form').addEventListener('submit', async 
     const res = await fetch('/api/admin/settings', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ store_name, store_logo, telegram_handle, support_widget_enabled, khqr_merchant_name, khqr_account, auto_deliver, khqrpay_base_url, khqrpay_api_key, telegram_bot_token, telegram_chat_id, smtp_host, smtp_port, smtp_email, smtp_password, admin_recovery_email, turnstile_site_key, turnstile_secret_key })
+      body: JSON.stringify({ store_name, store_logo, telegram_handle, support_widget_enabled, bgm_enabled, bgm_url, bgm_volume, khqr_merchant_name, khqr_account, auto_deliver, khqrpay_base_url, khqrpay_api_key, telegram_bot_token, telegram_chat_id, smtp_host, smtp_port, smtp_email, smtp_password, admin_recovery_email, turnstile_site_key, turnstile_secret_key })
     });
     const j = await res.json();
     if (res.ok && j.ok) {

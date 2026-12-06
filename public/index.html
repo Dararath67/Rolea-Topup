@@ -339,7 +339,11 @@ fetch('/api/flash-sale').then(r => r.json()).then(j => {
     if (!btn) return;
     let ctx = null;
     let loopTimer = null;
+    let audioEl = null;
     let isPlaying = false;
+    let bgmEnabled = true;
+    let bgmUrl = '';
+    let bgmVolume = 0.25;
     let muted = localStorage.getItem('rolea_bgm_muted') === '1';
 
     // Gentle pentatonic music-box melody (C5, E5, G5, A5, G5, E5, D5, E5)
@@ -354,7 +358,7 @@ fetch('/api/flash-sale').then(r => r.json()).then(j => {
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, now);
       gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(0.045, now + 0.08);
+      gain.gain.exponentialRampToValueAtTime(Math.min(0.15, bgmVolume * 0.18), now + 0.08);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.15);
       osc.connect(gain);
       gain.connect(ctx.destination);
@@ -363,11 +367,25 @@ fetch('/api/flash-sale').then(r => r.json()).then(j => {
     }
 
     function updateBtn() {
+      btn.style.display = bgmEnabled ? 'flex' : 'none';
       btn.textContent = (!muted && isPlaying) ? '🔊' : '🔇';
     }
 
     function startMusic() {
-      if (muted || isPlaying) return;
+      if (!bgmEnabled || muted || isPlaying) return;
+      if (bgmUrl && /^(https?:\/\/|\/)/i.test(bgmUrl)) {
+        if (!audioEl || audioEl.src !== bgmUrl) {
+          if (audioEl) { audioEl.pause(); }
+          audioEl = new Audio(bgmUrl);
+          audioEl.loop = true;
+        }
+        audioEl.volume = bgmVolume;
+        audioEl.play().then(() => {
+          isPlaying = true;
+          updateBtn();
+        }).catch(() => {});
+        return;
+      }
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return;
       if (!ctx) ctx = new AudioCtx();
@@ -377,7 +395,7 @@ fetch('/api/flash-sale').then(r => r.json()).then(j => {
       playNote(notes[step % notes.length]);
       step++;
       loopTimer = setInterval(() => {
-        if (!muted && isPlaying) {
+        if (bgmEnabled && !muted && isPlaying) {
           playNote(notes[step % notes.length]);
           step++;
         }
@@ -386,6 +404,7 @@ fetch('/api/flash-sale').then(r => r.json()).then(j => {
 
     function stopMusic() {
       isPlaying = false;
+      if (audioEl) { audioEl.pause(); }
       if (loopTimer) { clearInterval(loopTimer); loopTimer = null; }
       updateBtn();
     }
@@ -398,8 +417,18 @@ fetch('/api/flash-sale').then(r => r.json()).then(j => {
       else startMusic();
     });
 
+    fetch('/api/settings').then(r => r.json()).then(st => {
+      if (st && st.ok) {
+        bgmEnabled = st.bgm_enabled !== false;
+        bgmUrl = (st.bgm_url || '').trim();
+        bgmVolume = Math.min(1, Math.max(0.05, parseFloat(st.bgm_volume) || 0.25));
+        if (!bgmEnabled) stopMusic();
+        updateBtn();
+      }
+    }).catch(() => {});
+
     const autoStart = () => {
-      if (!muted && !isPlaying) startMusic();
+      if (bgmEnabled && !muted && !isPlaying) startMusic();
       document.removeEventListener('pointerdown', autoStart);
       document.removeEventListener('keydown', autoStart);
     };
