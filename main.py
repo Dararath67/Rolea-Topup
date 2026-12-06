@@ -6395,6 +6395,8 @@ async def get_games():
             "provider": "vngzz",
             "bay2game_game_code": "robux_send",
         }
+    if "b2g_vngzz_robux_send" in games and games["b2g_vngzz_robux_send"].get("logo") == "/media/robux-coin.svg":
+        games["b2g_vngzz_robux_send"]["logo"] = "/media/roblox-blue-logo.png"
     data, state = cache_aside_get("rolea:games:all", 300, lambda: {"ok": True, "games": games})
     return _cached_json_response(data, state)
 
