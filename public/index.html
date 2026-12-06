@@ -418,7 +418,7 @@ fetch('/api/flash-sale').then(r => r.json()).then(j => {
         updateBtn();
         return;
       }
-      if (bgmUrl && /^(https?:\/\/|\/|data:audio\/)/i.test(bgmUrl)) {
+      if (bgmUrl && /^(https?:\/\/|\/|data:)/i.test(bgmUrl)) {
         if (!audioEl || audioEl.src !== bgmUrl) {
           if (audioEl) { audioEl.pause(); }
           audioEl = new Audio(bgmUrl);
