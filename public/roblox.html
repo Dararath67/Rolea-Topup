@@ -795,7 +795,8 @@ async function loadDynamicPackages() {
           if (chkBtnWrap) chkBtnWrap.style.display = "none";
           uname = "";
         } else {
-          const needsZone = Boolean(gameInfo && (gameInfo.requires_zone || (Array.isArray(gameInfo.game_fields) && gameInfo.game_fields.length > 1))) || G.includes('mlbb') || G.includes('mobile_legends');
+          const _gObj = (resGame && resGame.game) ? resGame.game : null;
+          const needsZone = Boolean(_gObj && (_gObj.requires_zone || (Array.isArray(_gObj.game_fields) && _gObj.game_fields.length > 1))) || G.includes('mlbb') || G.includes('mobile_legends');
           if (step1Title) step1Title.textContent = needsZone ? "Enter ID & Server" : "Enter your Player ID";
           if (input) {
             input.placeholder = needsZone ? "User ID (e.g. 12345678)" : "Enter your Player ID";
@@ -1207,7 +1208,8 @@ $("pay").onclick = async () => {
           if (chkBtnWrap) chkBtnWrap.style.display = "none";
           uname = "";
         } else {
-          const needsZone = Boolean(gameInfo && (gameInfo.requires_zone || (Array.isArray(gameInfo.game_fields) && gameInfo.game_fields.length > 1))) || G.includes('mlbb') || G.includes('mobile_legends');
+          const _gObj = (resGame && resGame.game) ? resGame.game : null;
+          const needsZone = Boolean(_gObj && (_gObj.requires_zone || (Array.isArray(_gObj.game_fields) && _gObj.game_fields.length > 1))) || G.includes('mlbb') || G.includes('mobile_legends');
           if (step1Title) step1Title.textContent = needsZone ? "Enter ID & Server" : "Enter your Player ID";
           if (input) {
             input.placeholder = needsZone ? "User ID (e.g. 12345678)" : "Enter your Player ID";
