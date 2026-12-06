@@ -1505,6 +1505,62 @@ async def fulfill_bay2game_order(order: Dict[str, Any], is_reorder: bool = False
     finally:
         _bay2game_inflight_orders.discard(oid)
 
+VNGZZ_BASE_URL = "https://www.vngzz2game.site/api/v1"
+_vngzz_inflight_orders: set[str] = set()
+
+def _get_vngzz_api_key() -> str:
+    return (os.environ.get("VNGZZ_API_KEY") or "pwkCw4Sly7CIWLBLtajJP4LSZ7MC2k8O").strip()
+
+async def fulfill_vngzz_robux_order(order: Dict[str, Any]) -> Dict[str, Any]:
+    """Fulfill Robux Send order via Vngzz2Game API with anti-duplicate protection."""
+    oid = str(order.get("order_id") or "")
+    if not oid:
+        return {"ok": False, "error": "Missing order_id"}
+    if order.get("vngzz_ordered") is True or order.get("vngzz_order_id"):
+        return {"ok": False, "duplicate": True, "error": f"Order {oid} already sent to Vngzz2Game."}
+    if oid in _vngzz_inflight_orders:
+        return {"ok": False, "duplicate": True, "error": f"Order {oid} is currently in-flight."}
+
+    _vngzz_inflight_orders.add(oid)
+    try:
+        v_key = _get_vngzz_api_key()
+        robux_amt = int(float(order.get("robux_amount") or 0))
+        prod_code = f"roblox_send_{robux_amt}" if robux_amt > 0 else str(order.get("package_id") or "")
+        payload = {
+            "game": "robux_send",
+            "product_code": prod_code,
+            "userid": str(order.get("player_id") or "").strip(),
+            "reference_id": oid,
+        }
+        async with httpx.AsyncClient(timeout=20.0) as client:
+            r = await client.post(
+                f"{VNGZZ_BASE_URL}/order",
+                json=payload,
+                headers={"X-API-Key": v_key, "Authorization": f"Bearer {v_key}"}
+            )
+            try:
+                res = r.json()
+            except Exception:
+                res = {"status": "error", "message": f"HTTP {r.status_code}"}
+        st = str(res.get("status") or "").lower()
+        if res.get("ok") is True or st in ("success", "approved", "completed", "pending", "processing"):
+            order["vngzz_ordered"] = True
+            order["vngzz_order_id"] = str(res.get("order_id") or res.get("trx_id") or f"VNG-{oid}")
+            order["delivered"] = True
+            order["status"] = "completed"
+            order["step"] = "delivered"
+            save_orders()
+            return {"ok": True, "vngzz_order_id": order["vngzz_order_id"]}
+        order["vngzz_error"] = str(res.get("message") or res.get("error") or "Vngzz2Game order failed")
+        save_orders()
+        return {"ok": False, "error": order["vngzz_error"]}
+    except Exception as e:
+        order["vngzz_error"] = str(e)
+        save_orders()
+        return {"ok": False, "error": str(e)}
+    finally:
+        _vngzz_inflight_orders.discard(oid)
+
 async def _send_bay2game_tg_alert(order: Dict[str, Any], state: str, err_msg: str = ""):
     try:
         token = get_telegram_bot_token()
@@ -9881,6 +9937,8 @@ async def create_order(request: Request):
                     new_order["status"] = "pending"
                     new_order["delivered"] = False
                     asyncio.create_task(fulfill_bay2game_order(new_order))
+                elif game_key == "roblox":
+                    asyncio.create_task(fulfill_vngzz_robux_order(new_order))
                 elif auto_del:
                     try:
                         deduct_inventory_on_deliver(new_order)
