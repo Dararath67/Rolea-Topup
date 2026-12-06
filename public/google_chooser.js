@@ -185,7 +185,7 @@
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.2" style="flex-shrink:0;margin-top:2px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
         <div style="flex:1">
           <div style="font-weight:700;font-size:14px;color:#fef3c7;margin-bottom:4px">Google Cloud Console Configuration Note</div>
-          <div style="color:#d1d5db">In <a href="https://console.cloud.google.com/apis/credentials" target="_blank" style="color:#60a5fa;text-decoration:underline">Google Cloud Console</a>, ensure:</div>
+          <div style="color:#d1d5db">In <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener noreferrer" style="color:#60a5fa;text-decoration:underline">Google Cloud Console</a>, ensure:</div>
           <div style="margin:6px 0;background:#111;padding:8px 12px;border-radius:8px;font-family:monospace;font-size:12px;color:#93c5fd">
             Authorized JavaScript origins:<br>
             • http://localhost:3000<br>

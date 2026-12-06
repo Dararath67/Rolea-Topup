@@ -906,13 +906,28 @@ function renderOrderCard(o) {
   document.getElementById('res-account-label').textContent = isTikTok ? 'Video Link' : 'Player Account';
   
   const accVal = o.target_url || o.player_id || o.roblox_username || o.display_name || '—';
-  if (isTikTok && accVal.startsWith('http')) {
-    document.getElementById('res-account').innerHTML = `<a href="${accVal}" target="_blank" style="color:#2563eb;text-decoration:underline">Open Link ↗</a>`;
+  const accEl = document.getElementById('res-account');
+  if (isTikTok && /^https?:\/\//i.test(accVal)) {
+    accEl.textContent = '';
+    const a = document.createElement('a');
+    a.href = accVal;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.style.cssText = 'color:#2563eb;text-decoration:underline';
+    a.textContent = 'Open Link ↗';
+    accEl.appendChild(a);
   } else if (isTikTok) {
     const u = accVal.replace(/^@/, '');
-    document.getElementById('res-account').innerHTML = `<a href="https://www.tiktok.com/@${u}" target="_blank" style="color:#2563eb;text-decoration:underline">@${u} ↗</a>`;
+    accEl.textContent = '';
+    const a = document.createElement('a');
+    a.href = `https://www.tiktok.com/@${encodeURIComponent(u)}`;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.style.cssText = 'color:#2563eb;text-decoration:underline';
+    a.textContent = `@${u} ↗`;
+    accEl.appendChild(a);
   } else {
-    document.getElementById('res-account').textContent = '@' + accVal;
+    accEl.textContent = '@' + accVal;
   }
 
   window._currentTrackedOrder = o;
