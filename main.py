@@ -9943,7 +9943,7 @@ async def create_order(request: Request):
                     new_order["status"] = "pending"
                     new_order["delivered"] = False
                     asyncio.create_task(fulfill_bay2game_order(new_order))
-                elif game_key in ("roblox", "freefire_like", "ff_like"):
+                elif game_key in ("b2g_vngzz_robux_send", "b2g_vngzz_freefire_like", "freefire_like", "ff_like"):
                     asyncio.create_task(fulfill_vngzz_robux_order(new_order))
                 elif auto_del:
                     try:
