@@ -1456,6 +1456,7 @@ async def fulfill_bay2game_order(order: Dict[str, Any], is_reorder: bool = False
             "game_user_id": player_id,
             "player_id": player_id,
             "user_id": player_id,
+            "reference": oid,
             "reference_id": oid,
             "order_id": oid,
         }
