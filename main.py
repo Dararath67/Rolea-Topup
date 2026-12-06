@@ -11382,7 +11382,10 @@ async def admin_bay2game_reorder(order_id: str):
     order = next((o for o in orders if str(o.get("order_id") or "") == clean_id), None)
     if not order:
         return JSONResponse(status_code=404, content={"ok": False, "error": "Order not found"})
-    res = await fulfill_bay2game_order(order, is_reorder=True)
+    if order.get("provider") == "vngzz" or str(order.get("game") or "") in ("b2g_vngzz_robux_send", "b2g_vngzz_freefire_like"):
+        res = await fulfill_vngzz_robux_order(order)
+    else:
+        res = await fulfill_bay2game_order(order, is_reorder=True)
     if not res.get("ok"):
         status_code = 409 if res.get("duplicate") else 400
         return JSONResponse(status_code=status_code, content=res)
