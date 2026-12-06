@@ -6586,7 +6586,7 @@ async def check_player_id(request: Request):
                         headers={"X-API-Key": vng_key, "Authorization": f"Bearer {vng_key}"}
                     )
             except FileNotFoundError:
-                async with httpx.AsyncClient(timeout=10.0, verify=False) as client:
+                async with httpx.AsyncClient(timeout=10.0) as client:
                     r = await client.get(
                         "https://www.vngzz2game.site/api/v1/game/check_id",
                         params={"game": v_game, "userid": query, "serverid": zid, "api_key": vng_key},
