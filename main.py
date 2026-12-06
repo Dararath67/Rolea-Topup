@@ -1524,10 +1524,16 @@ async def fulfill_vngzz_robux_order(order: Dict[str, Any]) -> Dict[str, Any]:
     _vngzz_inflight_orders.add(oid)
     try:
         v_key = _get_vngzz_api_key()
-        robux_amt = int(float(order.get("robux_amount") or 0))
-        prod_code = f"roblox_send_{robux_amt}" if robux_amt > 0 else str(order.get("package_id") or "")
+        g_key = str(order.get("game") or "roblox").lower()
+        if "like" in g_key or "freefire" in g_key:
+            v_game = "freefire_like"
+            prod_code = str(order.get("package_id") or "")
+        else:
+            v_game = "robux_send"
+            robux_amt = int(float(order.get("robux_amount") or 0))
+            prod_code = f"roblox_send_{robux_amt}" if robux_amt > 0 else str(order.get("package_id") or "")
         payload = {
-            "game": "robux_send",
+            "game": v_game,
             "product_code": prod_code,
             "userid": str(order.get("player_id") or "").strip(),
             "reference_id": oid,
@@ -9937,7 +9943,7 @@ async def create_order(request: Request):
                     new_order["status"] = "pending"
                     new_order["delivered"] = False
                     asyncio.create_task(fulfill_bay2game_order(new_order))
-                elif game_key == "roblox":
+                elif game_key in ("roblox", "freefire_like", "ff_like"):
                     asyncio.create_task(fulfill_vngzz_robux_order(new_order))
                 elif auto_del:
                     try:
