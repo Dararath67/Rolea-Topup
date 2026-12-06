@@ -6574,21 +6574,25 @@ async def check_player_id(request: Request):
                     params={"game": v_game, "userid": query, "serverid": zid, "api_key": vng_key},
                     headers={"X-API-Key": vng_key, "Authorization": f"Bearer {vng_key}"}
                 )
-                d = r.json()
+                try:
+                    d = r.json()
+                except Exception:
+                    d = {"valid": False, "message": f"API returned HTTP {r.status_code}"}
                 if d.get("valid") is True and (d.get("username") or d.get("name")):
                     uname_val = d.get("username") or d.get("name")
+                    g_entry = games.get(game) or {}
                     return {
                         "ok": True,
                         "username": uname_val,
                         "displayName": uname_val,
                         "roblox_id": d.get("roblox_id"),
                         "region": d.get("region", ""),
-                        "avatar": d.get("avatar") or games.get(game, {}).get("logo") or "/media/rolea-logo.webp",
+                        "avatar": d.get("avatar") or g_entry.get("logo") or "/media/rolea-logo.webp",
                         "verified": True,
                     }
                 return JSONResponse(status_code=404, content={"ok": False, "error": d.get("message") or "Player ID not found. Please check ID & Server."})
         except Exception as e:
-            return JSONResponse(status_code=500, content={"ok": False, "error": f"Check ID error: {e}"})
+            return JSONResponse(status_code=400, content={"ok": False, "error": f"Check ID error: {e}"})
 
     if game == "roblox":
         r_key = f"rolea:roblox_user:{query.lower()}"
