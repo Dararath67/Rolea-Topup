@@ -10014,7 +10014,8 @@ async def create_order(request: Request):
                         print("Inventory deduction error:", eInv)
                     asyncio.create_task(notify_customer_order_completed(new_order))
                 save_orders()
-                asyncio.create_task(send_telegram_paid_alert(new_order))
+                if new_order.get("provider") not in ("bay2game", "vngzz") and not str(new_order.get("game") or "").startswith("b2g_"):
+                    asyncio.create_task(send_telegram_paid_alert(new_order))
 
                 return {
                     "ok": True,
@@ -10218,7 +10219,8 @@ async def get_order_status(order_id: str, request: Request):
                                     order["delivered"] = False
                                     order["status"] = "paid"
                                     order["label"] = "Payment confirmed. Waiting for Admin to deliver Robux…"
-                            asyncio.create_task(send_telegram_paid_alert(order))
+                            if order.get("provider") not in ("bay2game", "vngzz") and not str(order.get("game") or "").startswith("b2g_"):
+                                asyncio.create_task(send_telegram_paid_alert(order))
                         save_orders()
             elif v_st == "scanned" and order.get("status") == "pending":
                 order["status"] = "scanned"
