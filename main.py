@@ -6545,7 +6545,7 @@ async def check_player_id(request: Request):
     if not query:
         return JSONResponse(status_code=400, content={"ok": False, "error": "Please enter a valid username or ID."})
 
-    if game and str(game).startswith("b2g_"):
+    if game and str(game).startswith("b2g_") and str(game) != "b2g_vngzz_robux_send":
         vng_key = (os.environ.get("VNGZZ_API_KEY") or "pwkCw4Sly7CIWLBLtajJP4LSZ7MC2k8O").strip()
         raw_code = str(game)[4:].lower()
         if raw_code == "vngzz_robux_send":
