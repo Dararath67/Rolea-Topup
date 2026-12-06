@@ -392,28 +392,27 @@ fetch('/api/flash-sale').then(r => r.json()).then(j => {
       btn.innerHTML = (!muted && isPlaying) ? ICON_ON : ICON_OFF;
     }
 
+    function ensureYtFrame(ytId) {
+      if (!ytId) return;
+      if (!ytFrame || ytVideoId !== ytId) {
+        if (ytFrame) ytFrame.remove();
+        ytVideoId = ytId;
+        ytFrame = document.createElement('iframe');
+        ytFrame.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;border:0;left:-9999px;top:-9999px';
+        ytFrame.allow = 'autoplay; encrypted-media';
+        ytFrame.src = `https://www.youtube.com/embed/${ytId}?autoplay=0&loop=1&playlist=${ytId}&enablejsapi=1&controls=0`;
+        document.body.appendChild(ytFrame);
+      }
+    }
+
     function startMusic() {
       if (!bgmEnabled || muted || isPlaying) return;
       const ytId = extractYtId(bgmUrl);
       if (ytId) {
-        if (!ytFrame || ytVideoId !== ytId) {
-          if (ytFrame) ytFrame.remove();
-          ytVideoId = ytId;
-          ytFrame = document.createElement('iframe');
-          ytFrame.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;border:0;left:-9999px;top:-9999px';
-          ytFrame.allow = 'autoplay; encrypted-media';
-          ytFrame.src = `https://www.youtube.com/embed/${ytId}?autoplay=1&loop=1&playlist=${ytId}&enablejsapi=1&controls=0`;
-          ytFrame.addEventListener('load', () => {
-            ytCmd('unMute');
-            ytCmd('setVolume', [Math.round(bgmVolume * 100)]);
-            if (!muted) ytCmd('playVideo');
-          });
-          document.body.appendChild(ytFrame);
-        } else {
-          ytCmd('unMute');
-          ytCmd('setVolume', [Math.round(bgmVolume * 100)]);
-          ytCmd('playVideo');
-        }
+        ensureYtFrame(ytId);
+        ytCmd('unMute');
+        ytCmd('setVolume', [Math.round(bgmVolume * 100)]);
+        ytCmd('playVideo');
         isPlaying = true;
         updateBtn();
         return;
@@ -470,6 +469,8 @@ fetch('/api/flash-sale').then(r => r.json()).then(j => {
         bgmVolume = Math.min(1, Math.max(0.05, parseFloat(st.bgm_volume) || 0.25));
         const urlChanged = newUrl !== bgmUrl;
         bgmUrl = newUrl;
+        const ytId = extractYtId(bgmUrl);
+        if (bgmEnabled && ytId) ensureYtFrame(ytId);
         if (!bgmEnabled) {
           stopMusic();
         } else if (urlChanged && isPlaying) {
