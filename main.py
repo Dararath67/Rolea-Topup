@@ -1537,6 +1537,7 @@ async def fulfill_vngzz_robux_order(order: Dict[str, Any]) -> Dict[str, Any]:
             "game_code": v_game,
             "product_code": prod_code,
             "userid": str(order.get("player_id") or "").strip(),
+            "reference": oid,
             "reference_id": oid,
         }
         async with httpx.AsyncClient(timeout=20.0) as client:
