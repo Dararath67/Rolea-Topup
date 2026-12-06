@@ -332,7 +332,11 @@ fetch('/api/flash-sale').then(r => r.json()).then(j => {
 </script>
 <script src="/auth_wallet.js?v=20261110_v4"></script>
   <script src="/google_chooser.js?v=20261110_v2"></script>
-  <button id="rolea-bgm-btn" type="button" aria-label="Toggle Background Music" title="បើក/បិទភ្លេង" style="position:fixed;bottom:20px;left:20px;z-index:9990;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,0.45);background:rgba(255,255,255,0.92);backdrop-filter:blur(8px);box-shadow:0 4px 16px rgba(15,23,42,0.14);cursor:pointer;display:flex;align-items:center;justify-content:center;color:#0f172a;transition:transform 0.15s ease"></button>
+  <style>
+    #rolea-bgm-btn { position:fixed; bottom:78px; right:20px; z-index:9990; width:44px; height:44px; border-radius:50%; border:1px solid rgba(255,255,255,0.45); background:rgba(255,255,255,0.92); backdrop-filter:blur(8px); box-shadow:0 4px 16px rgba(15,23,42,0.14); cursor:pointer; display:flex; align-items:center; justify-content:center; color:#0f172a; transition:transform 0.15s ease; }
+    @media (max-width: 768px) { #rolea-bgm-btn { bottom:138px; right:18px; } }
+  </style>
+  <button id="rolea-bgm-btn" type="button" aria-label="Toggle Background Music" title="បើក/បិទភ្លេង"></button>
   <script>
   (function () {
     const btn = document.getElementById('rolea-bgm-btn');
