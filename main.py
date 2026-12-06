@@ -6377,6 +6377,33 @@ async def get_games():
 
 @app.get("/api/packages")
 async def get_public_packages(game: Optional[str] = None):
+    if game and game in ("b2g_vngzz_robux_send", "b2g_vngzz_freefire_like") and not any(p.get("game") == game for p in packages):
+        v_code = "robux_send" if "robux" in game else "fflikes"
+        v_key = _get_vngzz_api_key()
+        try:
+            async with httpx.AsyncClient(timeout=15.0) as client:
+                r = await client.get(f"{VNGZZ_BASE_URL}/game/products", params={"game_code": v_code}, headers={"X-API-Key": v_key})
+                prods = r.json().get("products") or []
+                for p in prods:
+                    pid = str(p.get("product_code") or p.get("id") or "").strip()
+                    if not pid:
+                        continue
+                    price_val = round(float(p.get("price") or 0), 2)
+                    packages.append({
+                        "id": f"b2g_pkg_{game}_{pid}",
+                        "game": game,
+                        "name": str(p.get("name") or pid),
+                        "price": price_val,
+                        "api_price": price_val,
+                        "ok": 1,
+                        "in_stock": True,
+                        "provider": "vngzz",
+                        "bay2game_product_id": pid,
+                    })
+                if prods:
+                    save_packages()
+        except Exception as e:
+            print(f"[Vngzz] Products fetch error: {e}")
     if game and game.startswith("b2g_") and game in games and not any(p.get("game") == game for p in packages):
         game_code = games[game].get("bay2game_game_code") or game[4:]
         prod_res = await _bay2game_request("products", {"game_code": game_code}, method="GET")
@@ -6493,7 +6520,11 @@ async def check_player_id(request: Request):
     if game and str(game).startswith("b2g_"):
         vng_key = (os.environ.get("VNGZZ_API_KEY") or "pwkCw4Sly7CIWLBLtajJP4LSZ7MC2k8O").strip()
         raw_code = str(game)[4:].lower()
-        if "freefire" in raw_code:
+        if raw_code == "vngzz_robux_send":
+            v_game = "robux_send"
+        elif raw_code == "vngzz_freefire_like":
+            v_game = "fflikes"
+        elif "freefire" in raw_code:
             v_game = "freefire"
         elif "mlbb" in raw_code or "mobile_legends" in raw_code:
             v_game = "mlbb"
@@ -6516,13 +6547,15 @@ async def check_player_id(request: Request):
                     headers={"X-API-Key": vng_key, "Authorization": f"Bearer {vng_key}"}
                 )
                 d = r.json()
-                if d.get("valid") is True and d.get("username"):
+                if d.get("valid") is True and (d.get("username") or d.get("name")):
+                    uname_val = d.get("username") or d.get("name")
                     return {
                         "ok": True,
-                        "username": d["username"],
-                        "displayName": d["username"],
+                        "username": uname_val,
+                        "displayName": uname_val,
+                        "roblox_id": d.get("roblox_id"),
                         "region": d.get("region", ""),
-                        "avatar": games.get(game, {}).get("logo") or "/media/rolea-logo.webp",
+                        "avatar": d.get("avatar") or games.get(game, {}).get("logo") or "/media/rolea-logo.webp",
                         "verified": True,
                     }
                 return JSONResponse(status_code=404, content={"ok": False, "error": d.get("message") or "Player ID not found. Please check ID & Server."})
