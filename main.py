@@ -6390,7 +6390,7 @@ async def get_games():
             "name": "Robux Send (API)",
             "unit": "Robux",
             "category": "Games",
-            "logo": "/media/robux-coin.svg",
+            "logo": "/media/roblox-blue-logo.png",
             "enabled": True,
             "provider": "vngzz",
             "bay2game_game_code": "robux_send",
@@ -11115,7 +11115,7 @@ async def admin_bay2game_get_games():
         cats.insert(0, {
             "game_code": "vngzz_robux_send",
             "name": "Robux Send (Vngzz API)",
-            "image_url": "/media/robux-coin.svg",
+            "image_url": "/media/roblox-blue-logo.png",
             "api_source": "vngzz",
             "game_fields": ["userid"]
         })
@@ -11259,7 +11259,7 @@ async def admin_bay2game_toggle(request: Request):
             "name": "Robux Send (API)",
             "unit": "Robux",
             "category": "Games",
-            "logo": "/media/robux-coin.svg",
+            "logo": "/media/roblox-blue-logo.png",
             "enabled": enabled,
             "provider": "vngzz",
             "bay2game_game_code": "robux_send",
