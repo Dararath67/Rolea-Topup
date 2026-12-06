@@ -324,7 +324,7 @@
         if (rfBox && rfDesc) {
           rfBox.style.display = 'block';
           const uLabel = data.refunded_username ? `@${data.refunded_username}` : (data.roblox_username ? `@${data.roblox_username}` : 'គណនីរបស់អ្នក');
-          rfDesc.innerHTML = `<b>ការកុម្ម៉ង់ត្រូវបានបដិសេធ & សងប្រាក់វិញ</b><br>ទឹកប្រាក់ <b>$${Number(data.amount || 0).toFixed(2)} USD</b> ត្រូវបានបញ្ចូលទៅក្នុង <b>Rolea Wallet (${uLabel})</b> រួចរាល់។ ប្រព័ន្ធបាន Auto-Login ចូលគណនីរបស់អ្នកដោយស្វ័យប្រវត្តិតែម្ដង មិនបាច់ចុច Login អ្វីឡើយ!`;
+          rfDesc.innerHTML = `<b>ការកុម្ម៉ង់ត្រូវបានបដិសេធ & សងប្រាក់វិញ</b><br>ទឹកប្រាក់ <b>$${Number(data.amount || 0).toFixed(2)} USD</b> ត្រូវបានបញ្ចូលទៅក្នុង <b>Rolea Wallet (${uLabel})</b> រួចរាល់។`;
         }
       } else {
         statusEl.textContent = 'PAID · WAITING FOR ADMIN';
