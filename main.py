@@ -1557,9 +1557,11 @@ async def fulfill_vngzz_robux_order(order: Dict[str, Any]) -> Dict[str, Any]:
             order["status"] = "completed"
             order["step"] = "delivered"
             save_orders()
+            asyncio.create_task(_send_bay2game_tg_alert(order, "success"))
             return {"ok": True, "vngzz_order_id": order["vngzz_order_id"]}
-        order["vngzz_error"] = str(res.get("message") or res.get("error") or "Vngzz2Game order failed")
+        order["vngzz_error"] = str(res.get("message") or res.get("error") or f"Vngzz2Game order failed: {res}")
         save_orders()
+        asyncio.create_task(_send_bay2game_tg_alert(order, "failed", order["vngzz_error"]))
         return {"ok": False, "error": order["vngzz_error"]}
     except Exception as e:
         order["vngzz_error"] = str(e)
