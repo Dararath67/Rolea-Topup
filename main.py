@@ -11219,6 +11219,28 @@ async def admin_bay2game_toggle(request: Request):
     if not gkey:
         return JSONResponse(status_code=400, content={"ok": False, "error": "Missing game_key"})
     bay2game_data.setdefault("enabled_games", {})[gkey] = enabled
+    if gkey == "b2g_vngzz_freefire_like" and gkey not in games:
+        games[gkey] = {
+            "id": gkey,
+            "name": "Free Fire Like",
+            "unit": "Likes",
+            "category": "Games",
+            "logo": "/media/freefire-thumb.svg",
+            "enabled": enabled,
+            "provider": "vngzz",
+            "bay2game_game_code": "fflikes",
+        }
+    elif gkey == "b2g_vngzz_robux_send" and gkey not in games:
+        games[gkey] = {
+            "id": gkey,
+            "name": "Robux Send (API)",
+            "unit": "Robux",
+            "category": "Games",
+            "logo": "/media/robux-coin.svg",
+            "enabled": enabled,
+            "provider": "vngzz",
+            "bay2game_game_code": "robux_send",
+        }
     if gkey in games:
         games[gkey]["enabled"] = enabled
         # When turning ON, fetch products for this game_code if not yet loaded
