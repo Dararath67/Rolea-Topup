@@ -11851,6 +11851,15 @@ async def admin_save_settings(request: Request):
         settings["bug_alert_enabled"] = body["bug_alert_enabled"]
     if "support_widget_enabled" in body and isinstance(body["support_widget_enabled"], bool):
         settings["support_widget_enabled"] = body["support_widget_enabled"]
+    if "bgm_enabled" in body and isinstance(body["bgm_enabled"], bool):
+        settings["bgm_enabled"] = body["bgm_enabled"]
+    if "bgm_url" in body and body["bgm_url"] is not None:
+        settings["bgm_url"] = str(body["bgm_url"]).strip()
+    if "bgm_volume" in body and body["bgm_volume"] is not None:
+        try:
+            settings["bgm_volume"] = min(1.0, max(0.05, float(body["bgm_volume"])))
+        except Exception:
+            settings["bgm_volume"] = 0.25
     for sm_key in ["smtp_host", "smtp_email", "admin_recovery_email"]:
         if sm_key in body and body[sm_key] is not None:
             settings[sm_key] = str(body[sm_key]).strip()
