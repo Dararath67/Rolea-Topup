@@ -1526,21 +1526,22 @@ async def fulfill_vngzz_robux_order(order: Dict[str, Any]) -> Dict[str, Any]:
         v_key = _get_vngzz_api_key()
         g_key = str(order.get("game") or "roblox").lower()
         if "like" in g_key or "freefire" in g_key:
-            v_game = "freefire_like"
-            prod_code = str(order.get("package_id") or "")
+            v_game = "fflikes"
+            prod_code = str(order.get("bay2game_product_id") or order.get("package_id") or "")
         else:
             v_game = "robux_send"
             robux_amt = int(float(order.get("robux_amount") or 0))
-            prod_code = f"roblox_send_{robux_amt}" if robux_amt > 0 else str(order.get("package_id") or "")
+            prod_code = str(order.get("bay2game_product_id") or (f"roblox_send_{robux_amt}" if robux_amt > 0 else order.get("package_id") or ""))
         payload = {
             "game": v_game,
+            "game_code": v_game,
             "product_code": prod_code,
             "userid": str(order.get("player_id") or "").strip(),
             "reference_id": oid,
         }
         async with httpx.AsyncClient(timeout=20.0) as client:
             r = await client.post(
-                f"{VNGZZ_BASE_URL}/order",
+                f"{VNGZZ_BASE_URL}/game/create_order",
                 json=payload,
                 headers={"X-API-Key": v_key, "Authorization": f"Bearer {v_key}"}
             )
