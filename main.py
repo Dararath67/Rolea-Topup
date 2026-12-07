@@ -11309,13 +11309,16 @@ async def admin_bay2game_toggle(request: Request):
                 if not pid:
                     continue
                 pkg_id = f"b2g_pkg_{gkey}_{pid}"
-                price_val = round(float(p.get("sell_price") or p.get("price") or p.get("amount") or 0), 2)
+                api_p = round(float(p.get("sell_price") or p.get("price") or p.get("amount") or 0), 2)
+                custom_p = bay2game_data.get("custom_prices", {}).get(pkg_id)
+                price_val = round(float(custom_p), 2) if custom_p is not None else api_p
                 packages.append({
                     "id": pkg_id,
                     "game": gkey,
                     "name": str(p.get("name") or p.get("title") or f"Package {pid}"),
                     "price": price_val,
-                    "api_price": price_val,
+                    "api_price": api_p,
+                    "custom_price": custom_p is not None,
                     "ok": 1,
                     "in_stock": p.get("in_stock", True) is not False,
                     "provider": "bay2game",
@@ -11390,6 +11393,8 @@ async def admin_bay2game_update_price(request: Request):
         return JSONResponse(status_code=404, content={"ok": False, "error": "Package not found"})
     pkg["price"] = new_price
     pkg["custom_price"] = True
+    bay2game_data.setdefault("custom_prices", {})[pkg_id] = new_price
+    save_bay2game_data()
     save_packages()
     return {"ok": True, "package_id": pkg_id, "price": new_price}
 
