@@ -5230,7 +5230,7 @@ async function checkOrderPayment(orderId, btn) {
     const j = await res.json();
     if (res.ok && j.ok) {
       toast(j.message || (j.paid ? 'Payment verified!' : 'Still pending'));
-      if (j.paid && typeof fetchAll === 'function') fetchAll();
+      if (j.paid && typeof loadData === 'function') loadData();
     } else {
       toast(j.error || 'Check failed', true);
     }
