@@ -6407,13 +6407,13 @@ async def get_games():
             "name": "Robux Send (API)",
             "unit": "Robux",
             "category": "Games",
-            "logo": "/media/roblox-blue-logo.png",
+            "logo": "/media/robux-send-api.png",
             "enabled": True,
             "provider": "vngzz",
             "bay2game_game_code": "robux_send",
         }
-    if "b2g_vngzz_robux_send" in games and games["b2g_vngzz_robux_send"].get("logo") == "/media/robux-coin.svg":
-        games["b2g_vngzz_robux_send"]["logo"] = "/media/roblox-blue-logo.png"
+    if "b2g_vngzz_robux_send" in games and games["b2g_vngzz_robux_send"].get("logo") in ("/media/robux-coin.svg", "/media/roblox-blue-logo.png"):
+        games["b2g_vngzz_robux_send"]["logo"] = "/media/robux-send-api.png"
     data, state = cache_aside_get("rolea:games:all", 300, lambda: {"ok": True, "games": games})
     return _cached_json_response(data, state)
 
@@ -11292,7 +11292,7 @@ async def admin_bay2game_toggle(request: Request):
             "name": "Robux Send (API)",
             "unit": "Robux",
             "category": "Games",
-            "logo": "/media/roblox-blue-logo.png",
+            "logo": "/media/robux-send-api.png",
             "enabled": enabled,
             "provider": "vngzz",
             "bay2game_game_code": "robux_send",
