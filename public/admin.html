@@ -4956,18 +4956,19 @@ function renderPackages() {
         if (isNaN(pct)) return toast('សូមបញ្ចូលភាគរយ (%) ត្រឹមត្រូវ');
         applyBtn.disabled = true;
         applyBtn.textContent = 'Saving...';
-        for (const p of pkgs) {
+        const items = pkgs.map(p => {
           const base = Number(p.api_price || p.price || 0);
           const np = Math.max(0.01, base * (1 + pct / 100)).toFixed(2);
           const inp = document.getElementById('b2g-p-' + p.id);
           if (inp) inp.value = np;
-          await fetch('/api/admin/bay2game/price', {
-            method: 'POST',
-            credentials: 'include',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ package_id: p.id, price: parseFloat(np) })
-          }).catch(() => {});
-        }
+          return { package_id: p.id, price: parseFloat(np) };
+        });
+        await fetch('/api/admin/bay2game/prices-batch', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ items })
+        }).catch(() => {});
         applyBtn.disabled = false;
         applyBtn.textContent = 'Apply & Save All';
         toast(`បានកំណត់តម្លៃ +${pct}% រួចរាល់!`);
@@ -6527,18 +6528,19 @@ function renderCookieBotStatus(bots) {
         if (isNaN(pct)) return toast('សូមបញ្ចូលភាគរយ (%) ត្រឹមត្រូវ');
         applyBtn.disabled = true;
         applyBtn.textContent = 'Saving...';
-        for (const p of pkgs) {
+        const items = pkgs.map(p => {
           const base = Number(p.api_price || p.price || 0);
           const np = Math.max(0.01, base * (1 + pct / 100)).toFixed(2);
           const inp = document.getElementById('b2g-p-' + p.id);
           if (inp) inp.value = np;
-          await fetch('/api/admin/bay2game/price', {
-            method: 'POST',
-            credentials: 'include',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ package_id: p.id, price: parseFloat(np) })
-          }).catch(() => {});
-        }
+          return { package_id: p.id, price: parseFloat(np) };
+        });
+        await fetch('/api/admin/bay2game/prices-batch', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ items })
+        }).catch(() => {});
         applyBtn.disabled = false;
         applyBtn.textContent = 'Apply & Save All';
         toast(`បានកំណត់តម្លៃ +${pct}% រួចរាល់!`);
@@ -8305,18 +8307,19 @@ function filterBay2GameList() {
         if (isNaN(pct)) return toast('សូមបញ្ចូលភាគរយ (%) ត្រឹមត្រូវ');
         applyBtn.disabled = true;
         applyBtn.textContent = 'Saving...';
-        for (const p of pkgs) {
+        const items = pkgs.map(p => {
           const base = Number(p.api_price || p.price || 0);
           const np = Math.max(0.01, base * (1 + pct / 100)).toFixed(2);
           const inp = document.getElementById('b2g-p-' + p.id);
           if (inp) inp.value = np;
-          await fetch('/api/admin/bay2game/price', {
-            method: 'POST',
-            credentials: 'include',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ package_id: p.id, price: parseFloat(np) })
-          }).catch(() => {});
-        }
+          return { package_id: p.id, price: parseFloat(np) };
+        });
+        await fetch('/api/admin/bay2game/prices-batch', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ items })
+        }).catch(() => {});
         applyBtn.disabled = false;
         applyBtn.textContent = 'Apply & Save All';
         toast(`បានកំណត់តម្លៃ +${pct}% រួចរាល់!`);
@@ -8439,18 +8442,19 @@ async function openBay2GamePrices(gkey, gameName) {
         if (isNaN(pct)) return toast('សូមបញ្ចូលភាគរយ (%) ត្រឹមត្រូវ');
         applyBtn.disabled = true;
         applyBtn.textContent = 'Saving...';
-        for (const p of pkgs) {
+        const items = pkgs.map(p => {
           const base = Number(p.api_price || p.price || 0);
           const np = Math.max(0.01, base * (1 + pct / 100)).toFixed(2);
           const inp = document.getElementById('b2g-p-' + p.id);
           if (inp) inp.value = np;
-          await fetch('/api/admin/bay2game/price', {
-            method: 'POST',
-            credentials: 'include',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ package_id: p.id, price: parseFloat(np) })
-          }).catch(() => {});
-        }
+          return { package_id: p.id, price: parseFloat(np) };
+        });
+        await fetch('/api/admin/bay2game/prices-batch', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ items })
+        }).catch(() => {});
         applyBtn.disabled = false;
         applyBtn.textContent = 'Apply & Save All';
         toast(`បានកំណត់តម្លៃ +${pct}% រួចរាល់!`);

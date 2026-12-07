@@ -11398,6 +11398,32 @@ async def admin_bay2game_update_price(request: Request):
     save_packages()
     return {"ok": True, "package_id": pkg_id, "price": new_price}
 
+@app.post("/api/admin/bay2game/prices-batch")
+async def admin_bay2game_update_prices_batch(request: Request):
+    body = await request.json() if (await request.body()) else {}
+    items = body.get("items") or []
+    if not isinstance(items, list) or not items:
+        return JSONResponse(status_code=400, content={"ok": False, "error": "No items provided"})
+    pkg_map = {p.get("id"): p for p in packages if p.get("id")}
+    updated = 0
+    cp_map = bay2game_data.setdefault("custom_prices", {})
+    for it in items:
+        pid = str((it or {}).get("package_id") or "").strip()
+        try:
+            np = round(float((it or {}).get("price") or 0), 2)
+        except Exception:
+            continue
+        if not pid or np < 0.01 or pid not in pkg_map:
+            continue
+        pkg_map[pid]["price"] = np
+        pkg_map[pid]["custom_price"] = True
+        cp_map[pid] = np
+        updated += 1
+    if updated > 0:
+        save_bay2game()
+        save_packages()
+    return {"ok": True, "updated": updated}
+
 @app.post("/api/admin/bay2game/product-toggle")
 async def admin_bay2game_toggle_product(request: Request):
     body = await request.json() if (await request.body()) else {}
