@@ -5197,7 +5197,6 @@ function renderOrders() {
             <button class="btn-top" style="padding:4px 7px;font-size:11px;background:#f0fdf4;color:#15803d;border-color:#bbf7d0" title="View & Print Official Receipt" onclick="openInvoiceModal('${escJsArg(o.order_id)}')">Receipt</button>
             <button class="btn-top" style="padding:4px 7px;font-size:11px;background:#fef2f2;color:#b91c1c;border-color:#fecaca" title="Blacklist User" onclick="quickBlacklist('${escJsArg(o.roblox_username || o.player_id)}')">Block</button>
             <button class="btn-top" style="padding:4px 7px;font-size:11px;background:#fef2f2;color:#dc2626;border-color:#fecaca" title="Delete Order" onclick="deleteOrderById('${escJsArg(o.order_id)}')">Delete</button>
-            <button class="btn-top" style="padding:4px 8px;font-size:11px;color:#ef4444" onclick="orderAction('${escJsArg(o.order_id)}', 'delete')">Delete</button>
           </div>
         </td>
       `;
