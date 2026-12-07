@@ -11394,7 +11394,7 @@ async def admin_bay2game_update_price(request: Request):
     pkg["price"] = new_price
     pkg["custom_price"] = True
     bay2game_data.setdefault("custom_prices", {})[pkg_id] = new_price
-    save_bay2game_data()
+    save_bay2game()
     save_packages()
     return {"ok": True, "package_id": pkg_id, "price": new_price}
 
