@@ -2086,14 +2086,6 @@
               <label>Music Volume (0.05 - 1.0)</label>
               <input type="number" id="set-bgm-volume" min="0.05" max="1" step="0.05" value="0.25">
             </div>
-            <div class="form-group-modern">
-              <label>KHQR Merchant Name</label>
-              <input type="text" id="set-khqr-merchant" value="Rolea" required>
-            </div>
-            <div class="form-group-modern">
-              <label>Bakong KHQR Account ID</label>
-              <input type="text" id="set-khqr-acc" value="bakong@rolea" required>
-            </div>
           </div>
 
           <div style="margin-bottom:20px;padding:20px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:16px;">
@@ -4831,8 +4823,8 @@ async function loadData() {
         if (document.getElementById('set-bgm-enabled')) document.getElementById('set-bgm-enabled').checked = st.bgm_enabled !== false;
         if (document.getElementById('set-bgm-url')) document.getElementById('set-bgm-url').value = st.bgm_url || '';
         if (document.getElementById('set-bgm-volume')) document.getElementById('set-bgm-volume').value = st.bgm_volume != null ? st.bgm_volume : 0.25;
-        document.getElementById('set-khqr-merchant').value = st.khqr_merchant_name || 'Rolea';
-        document.getElementById('set-khqr-acc').value = st.khqr_account || 'bakong@rolea';
+        if (document.getElementById('set-khqr-merchant')) document.getElementById('set-khqr-merchant').value = st.khqr_merchant_name || 'Rolea';
+        if (document.getElementById('set-khqr-acc')) document.getElementById('set-khqr-acc').value = st.khqr_account || 'bakong@rolea';
         document.getElementById('set-auto-deliver').checked = !!st.auto_deliver;
         if (document.getElementById('set-khqrpay-url')) document.getElementById('set-khqrpay-url').value = st.khqrpay_base_url || 'https://khqrpay.site';
         if (document.getElementById('set-khqrpay-key')) {
@@ -5320,8 +5312,8 @@ document.getElementById('store-settings-form').addEventListener('submit', async 
     };
     reader.readAsDataURL(file);
   };
-  const khqr_merchant_name = document.getElementById('set-khqr-merchant').value.trim();
-  const khqr_account = document.getElementById('set-khqr-acc').value.trim();
+  const khqr_merchant_name = document.getElementById('set-khqr-merchant') ? document.getElementById('set-khqr-merchant').value.trim() : 'Rolea';
+  const khqr_account = document.getElementById('set-khqr-acc') ? document.getElementById('set-khqr-acc').value.trim() : 'bakong@rolea';
   const auto_deliver = document.getElementById('set-auto-deliver').checked;
   const khqrpay_base_url = document.getElementById('set-khqrpay-url') ? document.getElementById('set-khqrpay-url').value.trim() : 'https://khqrpay.site';
   const khqrpay_api_key = document.getElementById('set-khqrpay-key') ? document.getElementById('set-khqrpay-key').value.trim() : '';
