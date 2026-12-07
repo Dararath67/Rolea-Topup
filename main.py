@@ -7565,6 +7565,42 @@ async def claim_daily_free_scratch(request: Request):
         except Exception:
             pass
 
+    # Require at least 1 paid order since last_daily_scratch_at (buy today -> free tomorrow, buy again -> free next)
+    uid = str(current_user.get("id") or "")
+    uname = str(current_user.get("username") or "").lower()
+    uemail = str(current_user.get("email") or "").lower()
+    last_free_dt = None
+    if last_s:
+        try:
+            last_free_dt = datetime.fromisoformat(str(last_s).replace("Z", "+00:00"))
+        except Exception:
+            last_free_dt = None
+    has_paid_purchase = False
+    for o in orders:
+        if not o.get("paid") or float(o.get("amount") or 0) <= 0:
+            continue
+        if o.get("is_daily_free"):
+            continue
+        o_uid = str(o.get("user_id") or "")
+        o_uname = str(o.get("username") or "").lower()
+        o_email = str(o.get("email") or "").lower()
+        if not ((uid and o_uid == uid) or (uname and o_uname == uname) or (uemail and o_email == uemail)):
+            continue
+        if last_free_dt is not None:
+            try:
+                o_dt = datetime.fromisoformat(str(o.get("created_at") or "").replace("Z", "+00:00"))
+                if o_dt <= last_free_dt:
+                    continue
+            except Exception:
+                pass
+        has_paid_purchase = True
+        break
+    if not has_paid_purchase:
+        return JSONResponse(status_code=400, content={
+            "ok": False,
+            "error": "ត្រូវទិញទំនិញ ឬសំបុត្រកោសយ៉ាងតិច ១ ដងសិន ទើបអាចទទួលបាន Daily Free Scratch! (Buy at least 1 paid order to unlock Daily Free Scratch)"
+        })
+
     client_ip = get_admin_effective_ip(request)
     blocked, b_reason = is_blacklisted(username=current_user.get("username"), ip=client_ip)
     if blocked:
