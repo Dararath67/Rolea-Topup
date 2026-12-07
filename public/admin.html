@@ -5207,7 +5207,7 @@ function renderOrders() {
         <td>${escHtml(displayU)}</td>
         <td>${escHtml(o.package)}</td>
         <td><b style="color:#2563eb">$${Number(o.amount || 0).toFixed(2)}</b></td>
-        <td><span class="chip ${o.paid ? 'paid' : 'pending'}">${o.paid ? 'Paid' : 'Pending'}</span></td>
+        <td><span class="chip ${o.paid ? 'paid' : 'pending'}">${o.paid ? 'Paid' : 'Pending'}</span>${!o.paid ? ` <button class="btn-mini" style="margin-left:4px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe" onclick="checkOrderPayment('${o.order_id}', this)">Check Payment</button>` : ''}</td>
         <td><span class="chip ${o.delivered ? 'delivered' : 'wait'}">${o.delivered ? 'Delivered' : 'Pending'}</span></td>
         <td style="font-size:12px;color:#64748b" title="${formatKhmerDateTime(o.created_at)}">${formatKhmerDateTime(o.created_at)}</td>
       `;
@@ -5220,6 +5220,24 @@ function copyText(val) {
   if (navigator.clipboard) {
     navigator.clipboard.writeText(val);
     toast('Order ID copied to clipboard');
+  }
+}
+
+async function checkOrderPayment(orderId, btn) {
+  if (btn) { btn.disabled = true; btn.textContent = 'Checking...'; }
+  try {
+    const res = await fetch(`/api/admin/orders/${encodeURIComponent(orderId)}/check-payment`, { method: 'POST' });
+    const j = await res.json();
+    if (res.ok && j.ok) {
+      toast(j.message || (j.paid ? 'Payment verified!' : 'Still pending'));
+      if (j.paid && typeof fetchAll === 'function') fetchAll();
+    } else {
+      toast(j.error || 'Check failed', true);
+    }
+  } catch (e) {
+    toast('Network error', true);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Check Payment'; }
   }
 }
 

@@ -2056,7 +2056,7 @@ async def check_khqrpay_status(payment_id: str) -> Optional[Dict[str, Any]]:
     base_url = (settings.get("khqrpay_base_url") or "https://khqrpay.site").rstrip("/")
     api_key = _decrypt_secret(settings.get("khqrpay_api_key") or os.environ.get("KHQRPAY_API_KEY", ""))
     try:
-        async with httpx.AsyncClient(timeout=5.0) as client:
+        async with httpx.AsyncClient(timeout=10.0) as client:
             res = await client.get(
                 f"{base_url}/api/v1/payment",
                 params={"id": payment_id},
@@ -11432,6 +11432,49 @@ async def admin_bay2game_check_order(order_id: str):
     res = await _bay2game_request("check_order", {"order_id": b2g_oid, "reference_id": clean_id}, method="POST")
     return {"ok": True, "bay2game_response": res}
 
+@app.post("/api/admin/orders/{order_id}/check-payment")
+async def admin_check_order_payment(order_id: str, request: Request):
+    clean_id = str(order_id or "").strip()
+    o = next((x for x in orders if str(x.get("order_id") or "") == clean_id), None)
+    if not o:
+        return JSONResponse(status_code=404, content={"ok": False, "error": "Order not found"})
+    if o.get("paid"):
+        return JSONResponse(status_code=200, content={"ok": True, "paid": True, "message": "Order is already Paid"})
+    pid = str(o.get("khqrpay_id") or o.get("payment_id") or "").strip()
+    if not pid:
+        return JSONResponse(status_code=400, content={"ok": False, "error": "No KHQRPay payment_id on this order"})
+    p = await check_khqrpay_status(pid)
+    st = str((p or {}).get("status") or "").lower()
+    if p and st in ("paid", "completed", "success", "settled"):
+        o["paid"] = True
+        if o.get("status") in ("pending", "waiting_payment", None, ""):
+            o["status"] = "paid"
+        save_orders()
+        return JSONResponse(status_code=200, content={"ok": True, "paid": True, "message": "Payment verified! Order marked as Paid."})
+    return JSONResponse(status_code=200, content={"ok": True, "paid": False, "status": st or "pending", "message": f"KHQRPay status: {st or 'pending'}"})
+
+@app.post("/api/khqrpay/webhook")
+async def khqrpay_webhook(request: Request):
+    try:
+        body = await request.json() if (await request.body()) else {}
+    except Exception:
+        body = {}
+    data = body.get("payment") or body.get("data") or body
+    pid = str(data.get("id") or data.get("payment_id") or "").strip()
+    oid = str(data.get("order_id") or data.get("reference_id") or "").strip()
+    st = str(data.get("status") or "").lower()
+    target_order = next((x for x in orders if str(x.get("order_id") or "") == oid), None) if oid else None
+    if not target_order and pid:
+        target_order = next((x for x in orders if str(x.get("khqrpay_id") or x.get("payment_id") or "").strip() == pid), None)
+    if target_order and st in ("paid", "completed", "success", "settled"):
+        if not target_order.get("paid"):
+            target_order["paid"] = True
+            if target_order.get("status") in ("pending", "waiting_payment", None, ""):
+                target_order["status"] = "paid"
+            save_orders()
+        return JSONResponse(status_code=200, content={"ok": True, "updated": True})
+    return JSONResponse(status_code=200, content={"ok": True, "updated": False})
+
 @app.post("/api/admin/orders/{order_id}/delete")
 async def admin_delete_order(order_id: str):
     clean_id = str(order_id or "").strip()
@@ -12329,7 +12372,7 @@ async def admin_inventory_add_bot(request: Request):
     # Attempt public Roblox group info lookup if group_id provided
     if group_id:
         try:
-            async with httpx.AsyncClient(timeout=5.0) as client:
+            async with httpx.AsyncClient(timeout=10.0) as client:
                 r = await client.get(f"https://groups.roblox.com/v1/groups/{group_id}")
                 if r.status_code == 200:
                     g_json = r.json()
