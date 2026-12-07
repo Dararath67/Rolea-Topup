@@ -5223,7 +5223,7 @@ function renderOrders() {
         <td>${escHtml(displayU)}</td>
         <td>${escHtml(o.package)}</td>
         <td><b style="color:#2563eb">$${Number(o.amount || 0).toFixed(2)}</b></td>
-        <td><span class="chip ${o.paid ? 'paid' : 'pending'}">${o.paid ? 'Paid' : 'Pending'}</span>${!o.paid ? ` <button class="btn-mini" style="margin-left:4px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe" onclick="checkOrderPayment('${o.order_id}', this)">Check Payment</button>` : ''}</td>
+        <td><span class="chip ${o.paid ? 'paid' : 'pending'}">${o.paid ? 'Paid' : 'Pending'}</span>${!o.paid ? ` <button class="btn-mini" style="margin-left:4px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe" onclick="checkOrderPayment('${escJsArg(o.order_id)}', this)">Check Payment</button>` : ''}</td>
         <td><span class="chip ${o.delivered ? 'delivered' : 'wait'}">${o.delivered ? 'Delivered' : 'Pending'}</span></td>
         <td style="font-size:12px;color:#64748b" title="${formatKhmerDateTime(o.created_at)}">${formatKhmerDateTime(o.created_at)}</td>
       `;
@@ -5248,10 +5248,10 @@ async function checkOrderPayment(orderId, btn) {
       toast(j.message || (j.paid ? 'Payment verified!' : 'Still pending'));
       if (j.paid && typeof loadData === 'function') loadData();
     } else {
-      toast(j.error || 'Check failed', true);
+      toast(j.error || 'Check failed');
     }
   } catch (e) {
-    toast('Network error', true);
+    toast('Network error');
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = 'Check Payment'; }
   }
