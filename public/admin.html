@@ -5144,9 +5144,12 @@ function renderOrders() {
     return true;
   });
 
-  window._ordersLimit = window._ordersLimit || 30;
-  const visibleOrders = filtered.slice(0, window._ordersLimit);
-  document.getElementById('orders-subtitle').textContent = `Showing ${visibleOrders.length} of ${filtered.length} orders`;
+  const perPage = 30;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+  window._ordersPage = Math.min(totalPages, Math.max(1, window._ordersPage || 1));
+  const startIdx = (window._ordersPage - 1) * perPage;
+  const visibleOrders = filtered.slice(startIdx, startIdx + perPage);
+  document.getElementById('orders-subtitle').textContent = `Page ${window._ordersPage} of ${totalPages} • Showing ${visibleOrders.length} of ${filtered.length} orders`;
 
   const tbody = document.getElementById('orders-table-body');
   tbody.innerHTML = '';
@@ -5233,10 +5236,20 @@ function renderOrders() {
       `;
       tbody.appendChild(tr);
     });
-    if (filtered.length > visibleOrders.length) {
-      const moreTr = document.createElement('tr');
-      moreTr.innerHTML = `<td colspan="8" style="text-align:center;padding:14px"><button type="button" class="btn-top primary" style="padding:8px 18px;font-size:13px" onclick="window._ordersLimit=(window._ordersLimit||30)+30;renderOrders();">Load More (${filtered.length - visibleOrders.length} remaining)</button></td>`;
-      tbody.appendChild(moreTr);
+    if (totalPages > 1) {
+      const pagTr = document.createElement('tr');
+      let btns = `<button type="button" class="btn-top" style="padding:6px 10px;font-size:12px" ${window._ordersPage <= 1 ? 'disabled' : ''} onclick="window._ordersPage--;renderOrders();">«</button>`;
+      for (let p = 1; p <= totalPages; p++) {
+        if (p === 1 || p === totalPages || Math.abs(p - window._ordersPage) <= 1) {
+          const active = p === window._ordersPage;
+          btns += `<button type="button" class="btn-top ${active ? 'primary' : ''}" style="padding:6px 11px;font-size:12px;font-weight:700" onclick="window._ordersPage=${p};renderOrders();">${p}</button>`;
+        } else if (Math.abs(p - window._ordersPage) === 2) {
+          btns += `<span style="padding:0 4px;color:#94a3b8">...</span>`;
+        }
+      }
+      btns += `<button type="button" class="btn-top" style="padding:6px 10px;font-size:12px" ${window._ordersPage >= totalPages ? 'disabled' : ''} onclick="window._ordersPage++;renderOrders();">»</button>`;
+      pagTr.innerHTML = `<td colspan="8" style="text-align:center;padding:12px"><div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;align-items:center">${btns}</div></td>`;
+      tbody.appendChild(pagTr);
     }
   }
 
