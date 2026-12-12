@@ -12,25 +12,62 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">
   <style>
+    @keyframes bgShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    @keyframes floatOrb {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-24px) scale(1.06); }
+    }
     body {
-      background: var(--bg);
+      background: linear-gradient(-45deg, #0f172a, #1e3a8a, #312e81, #0ea5e9);
+      background-size: 400% 400%;
+      animation: bgShift 14s ease infinite;
       display: flex;
       align-items: center;
       justify-content: center;
       min-height: 100vh;
       margin: 0;
       padding: 16px;
+      position: relative;
+      overflow: hidden;
       font-family: 'Plus Jakarta Sans', 'Inter', 'Noto Sans Khmer', sans-serif;
     }
+    body::before, body::after {
+      content: '';
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(70px);
+      opacity: 0.45;
+      pointer-events: none;
+      animation: floatOrb 9s ease-in-out infinite;
+    }
+    body::before {
+      width: 360px; height: 360px;
+      background: #38bdf8;
+      top: -80px; left: -80px;
+    }
+    body::after {
+      width: 400px; height: 400px;
+      background: #818cf8;
+      bottom: -100px; right: -80px;
+      animation-delay: -4.5s;
+    }
     .auth-card {
+      position: relative;
+      z-index: 2;
       width: 100%;
       max-width: 400px;
       margin: 0 auto;
       padding: 32px 28px;
-      background: #ffffff;
-      border-radius: 20px;
-      border: 1px solid var(--line);
-      box-shadow: 0 20px 48px rgba(16, 35, 75, 0.1);
+      background: rgba(255, 255, 255, 0.93);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-radius: 22px;
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      box-shadow: 0 24px 64px rgba(15, 23, 42, 0.38);
     }
     .security-badge {
       margin-top: 18px;
