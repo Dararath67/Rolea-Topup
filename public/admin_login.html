@@ -69,6 +69,12 @@
       border: 1px solid rgba(255, 255, 255, 0.55);
       box-shadow: 0 24px 64px rgba(15, 23, 42, 0.38);
     }
+    @media (max-width: 480px) {
+      body { padding: 12px; }
+      .auth-card { padding: 24px 18px; border-radius: 18px; }
+      .auth-card input { font-size: 16px !important; min-height: 44px; }
+      .auth-card button[type="submit"] { min-height: 46px; font-size: 15px; }
+    }
     .security-badge {
       margin-top: 18px;
       padding: 10px 14px;
