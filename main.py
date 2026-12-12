@@ -11530,6 +11530,9 @@ async def admin_bay2game_reorder(order_id: str):
     if not res.get("ok"):
         status_code = 409 if res.get("duplicate") else 400
         return JSONResponse(status_code=status_code, content=res)
+    order["delivered"] = True
+    order["status"] = "delivered"
+    save_orders()
     return res
 
 @app.post("/api/admin/orders/{order_id}/check-bay2game")
