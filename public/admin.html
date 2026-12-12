@@ -5144,7 +5144,9 @@ function renderOrders() {
     return true;
   });
 
-  document.getElementById('orders-subtitle').textContent = `Showing ${filtered.length} of ${allOrders.length} orders`;
+  window._ordersLimit = window._ordersLimit || 30;
+  const visibleOrders = filtered.slice(0, window._ordersLimit);
+  document.getElementById('orders-subtitle').textContent = `Showing ${visibleOrders.length} of ${filtered.length} orders`;
 
   const tbody = document.getElementById('orders-table-body');
   tbody.innerHTML = '';
@@ -5152,7 +5154,7 @@ function renderOrders() {
   if (!filtered.length) {
     tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:40px;color:#94a3b8">${allOrders.length ? 'No orders match this filter.' : 'No customer orders in queue yet. New purchases will show up here automatically.'}</td></tr>`;
   } else {
-    filtered.forEach(o => {
+    visibleOrders.forEach(o => {
       const tr = document.createElement('tr');
       const isTikTok = o.game === 'tiktok' || o.product_type === 'smm' || (o.package && (o.package.toLowerCase().includes('follower') || o.package.toLowerCase().includes('like')));
       const isMLBB = o.game === 'mlbb';
@@ -5231,6 +5233,11 @@ function renderOrders() {
       `;
       tbody.appendChild(tr);
     });
+    if (filtered.length > visibleOrders.length) {
+      const moreTr = document.createElement('tr');
+      moreTr.innerHTML = `<td colspan="8" style="text-align:center;padding:14px"><button type="button" class="btn-top primary" style="padding:8px 18px;font-size:13px" onclick="window._ordersLimit=(window._ordersLimit||30)+30;renderOrders();">Load More (${filtered.length - visibleOrders.length} remaining)</button></td>`;
+      tbody.appendChild(moreTr);
+    }
   }
 
   // Update Overview Recent table
