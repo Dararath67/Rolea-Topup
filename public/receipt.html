@@ -327,11 +327,20 @@
           rfDesc.innerHTML = `<b>ការកុម្ម៉ង់ត្រូវបានបដិសេធ & សងប្រាក់វិញ</b><br>ទឹកប្រាក់ <b>$${Number(data.amount || 0).toFixed(2)} USD</b> ត្រូវបានបញ្ចូលទៅក្នុង <b>Rolea Wallet (${uLabel})</b> រួចរាល់។`;
         }
       } else {
-        statusEl.textContent = 'PAID · WAITING FOR ADMIN';
-        statusEl.style.color = '#0284c7';
-        step3El.textContent = '3. Waiting Admin Approval';
-        step3El.style.color = '#d97706';
-        fillEl.style.width = '60%';
+        const isApi = data.provider === 'bay2game' || data.provider === 'vngzz' || String(data.game || '').startsWith('b2g_') || data.status === 'processing';
+        if (isApi) {
+          statusEl.textContent = 'PROCESSING · កំពុងដំណើរការ...';
+          statusEl.style.color = '#0284c7';
+          step3El.textContent = '3. Processing Top-Up...';
+          step3El.style.color = '#0284c7';
+          fillEl.style.width = '75%';
+        } else {
+          statusEl.textContent = 'PAID · WAITING FOR ADMIN';
+          statusEl.style.color = '#0284c7';
+          step3El.textContent = '3. Waiting Admin Approval';
+          step3El.style.color = '#d97706';
+          fillEl.style.width = '60%';
+        }
       }
     } catch (e) {}
   }
