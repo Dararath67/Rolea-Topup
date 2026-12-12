@@ -5104,7 +5104,7 @@ async def process_telegram_update(update: Dict[str, Any], token: str):
                 clean_t = text.strip()
                 if clean_t.lower().startswith("usr_"):
                     st_info = {"mode": "find"}
-                elif clean_t.upper().startswith(("ORD-", "WLT-", "SPIN-", "BOX-", "CRASH-", "PRE-")):
+                elif clean_t.upper().startswith(("ORD-", "WLT-", "SPIN-", "BOX-", "CRASH-", "PRE-", "PR", "SCRATCH")):
                     st_info = {"mode": "find_ord"}
                 elif "@" in clean_t and "." in clean_t and " " not in clean_t:
                     st_info = {"mode": "find"}
