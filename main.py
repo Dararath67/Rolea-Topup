@@ -6864,6 +6864,38 @@ async def get_public_spin_config(request: Request):
         }
     }
 
+def _has_paid_order_since(user: Optional[Dict[str, Any]], last_claim_iso: Optional[str]) -> bool:
+    """Return True if user has at least 1 paid non-free order created after last_claim_iso."""
+    if not user:
+        return False
+    uid = str(user.get("id") or "")
+    uname = str(user.get("username") or "").lower()
+    uemail = str(user.get("email") or "").lower()
+    last_dt = None
+    if last_claim_iso:
+        try:
+            last_dt = datetime.fromisoformat(str(last_claim_iso).replace("Z", "+00:00"))
+        except Exception:
+            last_dt = None
+    for o in orders:
+        if not o.get("paid") or float(o.get("amount") or 0) <= 0 or o.get("is_daily_free"):
+            continue
+        o_uid = str(o.get("user_id") or "")
+        o_uname = str(o.get("username") or "").lower()
+        o_email = str(o.get("email") or "").lower()
+        if not ((uid and o_uid == uid) or (uname and o_uname == uname) or (uemail and o_email == uemail)):
+            continue
+        if last_dt is not None:
+            try:
+                o_dt = datetime.fromisoformat(str(o.get("created_at") or "").replace("Z", "+00:00"))
+                if o_dt <= last_dt:
+                    continue
+            except Exception:
+                pass
+        return True
+    return False
+
+
 @app.post("/api/spin/daily-free-spin")
 async def claim_daily_free_spin(request: Request):
     if not spin_data.get("enabled", True):
@@ -6895,6 +6927,12 @@ async def claim_daily_free_spin(request: Request):
                 })
         except Exception:
             pass
+
+    if not _has_paid_order_since(current_user, last_s):
+        return JSONResponse(status_code=400, content={
+            "ok": False,
+            "error": "ត្រូវទិញទំនិញ ឬសំបុត្រយ៉ាងតិច ១ ដងសិន ទើបអាចទទួលបាន Daily Free Spin! (Buy at least 1 paid order to unlock Daily Free Spin)"
+        })
 
     client_ip = get_admin_effective_ip(request)
     blocked, b_reason = is_blacklisted(username=current_user.get("username"), ip=client_ip)
@@ -8085,6 +8123,13 @@ async def claim_daily_free_box(request: Request):
 
     client_ip = get_admin_effective_ip(request)
     cur_u = get_user_from_req(request)
+    if not cur_u:
+        return JSONResponse(status_code=401, content={"ok": False, "error": "Please sign in to claim your Daily Free Box!"})
+    if not _has_paid_order_since(cur_u, cur_u.get("last_daily_free_box_at")):
+        return JSONResponse(status_code=400, content={
+            "ok": False,
+            "error": "ត្រូវទិញទំនិញ ឬប្រអប់យ៉ាងតិច ១ ដងសិន ទើបអាចទទួលបាន Daily Free Box! (Buy at least 1 paid order to unlock Daily Free Box)"
+        })
     body = await request.json() if (await request.body()) else {}
     username = _sanitize_plain(body.get("username") or "", 60).lstrip("@")
     display_name = _sanitize_plain(body.get("display_name") or username or (cur_u["username"] if cur_u else "Lucky Player"), 60)
