@@ -1320,9 +1320,25 @@
       .topbar-right { width: 100%; justify-content: flex-start; flex-wrap: wrap; gap: 6px; }
       .panel-head, .filter-row { flex-direction: column !important; align-items: stretch !important; gap: 10px !important; }
       .kpi-grid, .grid-2, .grid-3 { grid-template-columns: 1fr !important; gap: 10px !important; }
-      .table-wrap, .table-responsive { width: 100%; overflow-x: auto !important; -webkit-overflow-scrolling: touch; }
-      table { min-width: 640px; }
-      th, td { padding: 10px 8px !important; font-size: 12px !important; white-space: nowrap; }
+      .table-wrap, .table-responsive { width: 100%; overflow-x: visible !important; }
+      table, thead, tbody, th, td, tr { display: block !important; width: 100% !important; min-width: 0 !important; }
+      thead { display: none !important; }
+      tbody tr {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 10px 12px;
+        margin-bottom: 10px;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      }
+      tbody td {
+        padding: 5px 0 !important;
+        border: none !important;
+        font-size: 12.5px !important;
+        white-space: normal !important;
+        word-break: break-word;
+      }
+      tbody td > div { flex-wrap: wrap !important; }
     }
   </style>
 </head>
