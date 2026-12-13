@@ -4748,6 +4748,29 @@ async def handle_telegram_callback_query(query: Dict[str, Any], token: str):
                 msg = query["message"]
                 await edit_telegram_message(token, msg["chat"]["id"], msg["message_id"], updated_text)
 
+        elif action == "b2g_reorder":
+            if order.get("delivered"):
+                await answer_callback_query(token, query_id, "✅ Order នេះបានបញ្ចូលរួចរាល់ហើយ!", show_alert=True)
+                return
+            if order.get("provider") == "vngzz" or str(order.get("game") or "") in ("b2g_vngzz_robux_send", "b2g_vngzz_freefire_like"):
+                res = await fulfill_vngzz_robux_order(order)
+            else:
+                res = await fulfill_bay2game_order(order, is_reorder=True)
+            if res.get("ok"):
+                order["delivered"] = True
+                order["status"] = "delivered"
+                save_orders()
+                api_id = res.get("vngzz_order_id") or res.get("bay2game_order_id") or "-"
+                await answer_callback_query(token, query_id, "✅ Reorder ជោគជ័យ!", show_alert=True)
+                if query.get("message"):
+                    msg = query["message"]
+                    await edit_telegram_message(
+                        token, msg["chat"]["id"], msg["message_id"],
+                        f"✅ <b>[REORDER SUCCESS]</b>\n🆔 <b>Order ID:</b> <code>{target_oid}</code>\n🔗 <b>API Order ID:</b> <code>{api_id}</code>\n🕒 <b>Action Time:</b> {now_ict}"
+                    )
+            else:
+                await answer_callback_query(token, query_id, f"❌ {str(res.get('error') or 'Reorder failed')[:160]}", show_alert=True)
+
         elif action == "reject":
             is_reward_claim = order.get("package_id") in ("spin_reward", "scratch_reward", "box_reward", "crash_reward")
             if is_reward_claim:
