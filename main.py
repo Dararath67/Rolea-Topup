@@ -6134,6 +6134,10 @@ def _is_allowed_origin(raw_url: str, request: Request) -> bool:
     except Exception:
         return False
 
+_traffic_log: deque = deque(maxlen=120)
+_traffic_ip_counts: Dict[str, int] = defaultdict(int)
+_traffic_total_count: int = 0
+
 @app.middleware("http")
 async def security_and_no_cache_middleware(request: Request, call_next):
     if request.method.upper() not in _ALLOWED_HTTP_METHODS:
@@ -6149,6 +6153,16 @@ async def security_and_no_cache_middleware(request: Request, call_next):
     raw_qs = request.url.query or ""
     norm_path, suspicious_path = _normalize_request_path(path)
     eff_ip = get_admin_effective_ip(request) or "unknown"
+    if not path.startswith("/api/admin/traffic"):
+        global _traffic_total_count
+        _traffic_total_count += 1
+        _traffic_ip_counts[eff_ip] += 1
+        _traffic_log.appendleft({
+            "time": datetime.now(timezone.utc).strftime("%H:%M:%S"),
+            "ip": eff_ip,
+            "method": request.method,
+            "path": path[:80]
+        })
 
     # 00. Force HTTPS redirection ONLY for browser page navigation on registered domain (never for APIs or direct IP)
     host_clean = host_hdr.split(":")[0].strip()
@@ -12026,6 +12040,16 @@ async def admin_delete_package(request: Request):
     return {"ok": True}
 
 # Settings Admin
+@app.get("/api/admin/traffic")
+async def admin_get_traffic():
+    top_ips = sorted(_traffic_ip_counts.items(), key=lambda kv: kv[1], reverse=True)[:15]
+    return {
+        "ok": True,
+        "total_requests": _traffic_total_count,
+        "top_ips": [{"ip": ip, "count": cnt, "ddos_risk": cnt >= 60} for ip, cnt in top_ips],
+        "recent_requests": list(_traffic_log)[:50],
+    }
+
 @app.get("/api/admin/settings")
 async def admin_get_settings():
     masked = dict(settings)
