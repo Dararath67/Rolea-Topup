@@ -1854,7 +1854,7 @@
 (function () {
   if (document.getElementById('rolea-bgm-btn')) return;
   const st = document.createElement('style');
-  st.textContent = '#rolea-bgm-btn{position:fixed;bottom:78px;right:20px;z-index:9990;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,0.45);background:rgba(255,255,255,0.92);backdrop-filter:blur(8px);box-shadow:0 4px 16px rgba(15,23,42,0.14);cursor:pointer;display:flex;align-items:center;justify-content:center;color:#0f172a;transition:transform 0.15s ease}@media(max-width:768px){#rolea-bgm-btn{bottom:138px;right:18px}}';
+  st.textContent = '#rolea-bgm-btn{position:fixed;bottom:86px;right:22px;z-index:9990;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,0.45);background:rgba(255,255,255,0.92);backdrop-filter:blur(8px);box-shadow:0 4px 16px rgba(15,23,42,0.14);cursor:pointer;display:flex;align-items:center;justify-content:center;color:#0f172a;transition:transform 0.15s ease}@media(max-width:768px){#rolea-bgm-btn{bottom:138px;right:16px}}';
   document.head.appendChild(st);
   const btn = document.createElement('button');
   btn.id = 'rolea-bgm-btn';
