@@ -1352,6 +1352,21 @@
         width: 100% !important;
       }
       tbody td > div { flex-wrap: wrap !important; }
+      #invoice-modal .modal-card, #invoice-modal > div {
+        width: 95vw !important;
+        max-width: 95vw !important;
+        max-height: 90vh !important;
+        overflow-y: auto !important;
+        padding: 16px !important;
+        border-radius: 16px !important;
+      }
+      #invoice-modal table, #invoice-modal thead, #invoice-modal tbody, #invoice-modal tr {
+        display: table !important;
+        width: 100% !important;
+      }
+      #invoice-modal thead { display: table-header-group !important; }
+      #invoice-modal tr { display: table-row !important; box-shadow: none !important; border: none !important; padding: 0 !important; }
+      #invoice-modal th, #invoice-modal td { display: table-cell !important; width: auto !important; padding: 6px 4px !important; font-size: 12px !important; }
     }
   </style>
 </head>
