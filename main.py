@@ -6968,7 +6968,7 @@ async def claim_daily_free_spin(request: Request):
         except Exception:
             pass
 
-    if not _has_paid_order_since(current_user, last_s):
+    if not _has_paid_order_since(current_user, current_user.get("last_daily_spin_at")):
         return JSONResponse(status_code=400, content={
             "ok": False,
             "error": "ត្រូវទិញទំនិញ ឬសំបុត្រយ៉ាងតិច ១ ដងសិន ទើបអាចទទួលបាន Daily Free Spin! (Buy at least 1 paid order to unlock Daily Free Spin)"
