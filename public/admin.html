@@ -1890,6 +1890,17 @@
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
           </div>
         </div>
+
+        <div class="kpi-card" style="cursor:pointer" onclick="loadTrafficMonitor()">
+          <div>
+            <div class="kpi-label">Live Requests</div>
+            <div class="kpi-value" id="kpi-requests">0</div>
+            <div class="kpi-sub">HTTP traffic / DDoS guard</div>
+          </div>
+          <div class="kpi-icon blue">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          </div>
+        </div>
       </div>
 
       <!-- Feature 6: Net Profit Breakdown & Telegram Broadcast Section -->
@@ -8694,6 +8705,8 @@ async function loadTrafficMonitor() {
     if (!r.ok || !j.ok) return;
     const sumEl = document.getElementById('traffic-summary-text');
     if (sumEl) sumEl.textContent = `Total Requests (this instance): ${j.total_requests || 0}`;
+    const kpiReq = document.getElementById('kpi-requests');
+    if (kpiReq) kpiReq.textContent = (j.total_requests || 0).toLocaleString();
     const ipsEl = document.getElementById('traffic-top-ips');
     if (ipsEl) {
       ipsEl.innerHTML = (j.top_ips || []).map(x => `
