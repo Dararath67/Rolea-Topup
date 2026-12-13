@@ -9982,11 +9982,15 @@ async def create_order(request: Request):
         if not isinstance(body, dict):
             return JSONResponse(status_code=400, content={"ok": False, "error": "Invalid JSON payload"})
         client_ip = get_admin_effective_ip(request)
-        blocked, b_reason = is_blacklisted(player_id=body.get("player_id", ""), username=body.get("username", ""), email=body.get("email", ""), ip=client_ip)
+        current_user = get_user_from_req(request)
+        blocked, b_reason = is_blacklisted(
+            player_id=body.get("player_id") or body.get("roblox_username") or "",
+            username=body.get("username") or (current_user.get("username") if current_user else ""),
+            email=body.get("email") or (current_user.get("email") if current_user else ""),
+            ip=client_ip
+        )
         if blocked:
             return JSONResponse(status_code=403, content={"ok": False, "error": f"គណនី ឬ IP របស់អ្នកត្រូវបានបិទ (Blacklisted) ដោយសារការសង្ស័យបន្លំ: {b_reason}"})
-
-        current_user = get_user_from_req(request)
         is_wallet_pay = str(body.get("payment_method") or "").strip().lower() == "wallet"
 
         # Turnstile verification for guest checkouts only (authenticated users & wallet payments pre-verified)
