@@ -5263,7 +5263,7 @@ function renderOrders() {
         <td><span class="order-id-badge" onclick="copyText('${escJsArg(o.order_id)}')" title="Click to copy">${escHtml(o.order_id)}</span></td>
         <td>
           <div class="buyer-cell">
-            <img src="${escHtml(safeAvatar)}" onerror="this.src='/media/robux-coin.svg'" style="object-fit:cover">
+            <img src="${escHtml(safeAvatar)}" data-rbx-user="${(!isTikTok && !isMLBB && !isFF && safeAvatar.includes('robux-coin')) ? escHtml((o.roblox_username || o.player_id || '').replace(/^@/, '')) : ''}" onerror="this.src='/media/robux-coin.svg'" style="object-fit:cover">
             <div>
               <b>${escHtml(buyerLabel)}</b>
               <a href="${escHtml(safeLink)}" ${safeLink === '#' ? '' : 'target="_blank" rel="noopener"'}>${escHtml(profileText)}</a>
@@ -5305,6 +5305,24 @@ function renderOrders() {
       pagTr.innerHTML = `<td colspan="8" style="text-align:center;padding:12px"><div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;align-items:center">${btns}</div></td>`;
       tbody.appendChild(pagTr);
     }
+    window._rbxAvaCache = window._rbxAvaCache || {};
+    tbody.querySelectorAll('img[data-rbx-user]').forEach(async (img) => {
+      const u = (img.getAttribute('data-rbx-user') || '').trim();
+      if (!u) return;
+      if (window._rbxAvaCache[u]) { img.src = window._rbxAvaCache[u]; return; }
+      try {
+        const r = await fetch('/api/check-id', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ game: 'roblox', player_id: u })
+        });
+        const j = await r.json();
+        if (j && j.ok && j.avatar) {
+          window._rbxAvaCache[u] = j.avatar;
+          img.src = j.avatar;
+        }
+      } catch (e) {}
+    });
   }
 
   // Update Overview Recent table
