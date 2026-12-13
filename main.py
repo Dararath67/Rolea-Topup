@@ -11547,6 +11547,19 @@ async def admin_bay2game_check_order(order_id: str):
     res = await _bay2game_request("check_order", {"order_id": b2g_oid, "reference_id": clean_id}, method="POST")
     return {"ok": True, "bay2game_response": res}
 
+async def _auto_fulfill_api_order_if_needed(o: Dict[str, Any]):
+    """Trigger Game API fulfillment when an order transitions to Paid via Check Payment or Webhook."""
+    if not o or not o.get("paid") or o.get("delivered"):
+        return
+    g = str(o.get("game") or "")
+    prov = str(o.get("provider") or "")
+    if prov == "vngzz" or g in ("b2g_vngzz_robux_send", "b2g_vngzz_freefire_like"):
+        if not o.get("vngzz_ordered"):
+            await fulfill_vngzz_robux_order(o)
+    elif prov == "bay2game" or g.startswith("b2g_"):
+        if not o.get("bay2game_ordered"):
+            await fulfill_bay2game_order(o)
+
 @app.post("/api/admin/orders/{order_id}/check-payment")
 async def admin_check_order_payment(order_id: str, request: Request):
     clean_id = str(order_id or "").strip()
@@ -11554,6 +11567,7 @@ async def admin_check_order_payment(order_id: str, request: Request):
     if not o:
         return JSONResponse(status_code=404, content={"ok": False, "error": "Order not found"})
     if o.get("paid"):
+        await _auto_fulfill_api_order_if_needed(o)
         return JSONResponse(status_code=200, content={"ok": True, "paid": True, "message": "Order is already Paid"})
     pid = str(o.get("khqrpay_id") or o.get("payment_id") or "").strip()
     if not pid:
@@ -11565,6 +11579,7 @@ async def admin_check_order_payment(order_id: str, request: Request):
         if o.get("status") in ("pending", "waiting_payment", None, ""):
             o["status"] = "paid"
         save_orders()
+        await _auto_fulfill_api_order_if_needed(o)
         return JSONResponse(status_code=200, content={"ok": True, "paid": True, "message": "Payment verified! Order marked as Paid."})
     return JSONResponse(status_code=200, content={"ok": True, "paid": False, "status": st or "pending", "message": f"KHQRPay status: {st or 'pending'}"})
 
@@ -11587,6 +11602,7 @@ async def khqrpay_webhook(request: Request):
             if target_order.get("status") in ("pending", "waiting_payment", None, ""):
                 target_order["status"] = "paid"
             save_orders()
+        await _auto_fulfill_api_order_if_needed(target_order)
         return JSONResponse(status_code=200, content={"ok": True, "updated": True})
     return JSONResponse(status_code=200, content={"ok": True, "updated": False})
 
