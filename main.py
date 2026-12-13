@@ -6134,6 +6134,7 @@ def _is_allowed_origin(raw_url: str, request: Request) -> bool:
     except Exception:
         return False
 
+from collections import deque, defaultdict
 _traffic_log: deque = deque(maxlen=120)
 _traffic_ip_counts: Dict[str, int] = defaultdict(int)
 _traffic_total_count: int = 0
