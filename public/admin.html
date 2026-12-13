@@ -8589,8 +8589,8 @@ async function reorderBay2Game(orderId, btnEl) {
     const r = await fetch(`/api/admin/orders/${encodeURIComponent(orderId)}/reorder`, { method: 'POST', credentials: 'include' });
     const j = await r.json();
     if (j.ok) {
-      _b2gAlert('Reorder Success', `Order sent to Bay2Game! ID: ${j.bay2game_order_id}`);
-      pollLiveOrders();
+      _b2gAlert('Reorder Success', `Order sent! API ID: ${j.bay2game_order_id || j.vngzz_order_id || 'OK'}`);
+      if (typeof loadData === 'function') loadData();
     } else {
       _b2gAlert(j.duplicate ? 'Already Ordered' : 'Reorder Failed', j.error || 'Could not reorder');
       if (btnEl && !j.duplicate) { btnEl.disabled = false; btnEl.textContent = 'Reorder'; }
