@@ -221,9 +221,18 @@ addEventListener("scroll", function() {
 
 // Dynamic banner and settings
 fetch('/api/settings').then(function(r) { return r.json(); }).then(function(j) {
-  if (j && j.home_banner) {
-    var b = document.getElementById('home-banner-img');
-    if (b) b.src = j.home_banner;
+  var banners = [j && j.home_banner, j && j.home_banner_2, j && j.home_banner_3].filter(Boolean);
+  var b = document.getElementById('home-banner-img');
+  if (b && banners.length) {
+    b.src = banners[0];
+    if (banners.length > 1) {
+      var bIdx = 0;
+      setInterval(function() {
+        bIdx = (bIdx + 1) % banners.length;
+        b.style.opacity = '0.6';
+        setTimeout(function() { b.src = banners[bIdx]; b.style.opacity = '1'; }, 180);
+      }, 4200);
+    }
   }
   if (j && j.telegram_handle) {
     var handle = j.telegram_handle.replace(/^@/, '');

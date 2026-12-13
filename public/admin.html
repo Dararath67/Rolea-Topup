@@ -1980,6 +1980,14 @@
               <label>Banner Image URL</label>
               <input type="text" id="input-home-banner-url" placeholder="/media/banner1.webp or https://..." required>
             </div>
+            <div class="form-group-modern" style="margin-top:10px">
+              <label>Banner 2 URL (Optional Slide 2)</label>
+              <input type="text" id="input-home-banner-2-url" placeholder="https://... or /media/...">
+            </div>
+            <div class="form-group-modern" style="margin-top:10px">
+              <label>Banner 3 URL (Optional Slide 3)</label>
+              <input type="text" id="input-home-banner-3-url" placeholder="https://... or /media/...">
+            </div>
 
             <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px;">
               <label class="btn-top" style="cursor:pointer;background:#f8fafc;">
@@ -4909,6 +4917,8 @@ async function loadData() {
           }
         }
         if (document.getElementById('input-home-banner-url')) document.getElementById('input-home-banner-url').value = st.home_banner || '/media/banner1.webp';
+        if (document.getElementById('input-home-banner-2-url')) document.getElementById('input-home-banner-2-url').value = st.home_banner_2 || '';
+        if (document.getElementById('input-home-banner-3-url')) document.getElementById('input-home-banner-3-url').value = st.home_banner_3 || '';
         if (document.getElementById('preview-home-banner')) document.getElementById('preview-home-banner').src = st.home_banner || '/media/banner1.webp';
         renderBannerTab();
         settingsLoaded = true;
@@ -5666,6 +5676,8 @@ if (formHomeBanner) {
   formHomeBanner.addEventListener('submit', async e => {
     e.preventDefault();
     const url = document.getElementById('input-home-banner-url').value.trim();
+    const url2 = (document.getElementById('input-home-banner-2-url')?.value || '').trim();
+    const url3 = (document.getElementById('input-home-banner-3-url')?.value || '').trim();
     if (!url) return;
     try {
       const res = await fetch('/api/admin/upload-banner', {
@@ -5673,6 +5685,11 @@ if (formHomeBanner) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ type: 'home', image_url: url })
       });
+      await fetch('/api/admin/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ home_banner_2: url2, home_banner_3: url3 })
+      }).catch(() => {});
       const j = await res.json();
       if (res.ok && j.ok) {
         toast('Homepage banner updated!');

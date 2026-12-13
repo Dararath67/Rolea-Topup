@@ -6399,6 +6399,8 @@ async def get_public_settings():
             "telegram_handle": settings.get("telegram_handle"),
             "khqr_merchant_name": settings.get("khqr_merchant_name"),
             "home_banner": settings.get("home_banner", "/media/banner1.webp"),
+            "home_banner_2": settings.get("home_banner_2", ""),
+            "home_banner_3": settings.get("home_banner_3", ""),
             "roblox_banner": settings.get("roblox_banner", "/media/roblox-banner.webp"),
             "support_widget_enabled": bool(settings.get("support_widget_enabled", True)),
             "bgm_enabled": bool(settings.get("bgm_enabled", True)),
@@ -12031,7 +12033,7 @@ async def admin_get_settings():
 @app.post("/api/admin/settings")
 async def admin_save_settings(request: Request):
     body = await request.json() if (await request.body()) else {}
-    for key in ["store_name", "store_logo", "telegram_handle", "khqr_merchant_name", "khqr_account", "khqrpay_base_url", "home_banner", "roblox_banner", "google_client_id", "turnstile_site_key"]:
+    for key in ["store_name", "store_logo", "telegram_handle", "khqr_merchant_name", "khqr_account", "khqrpay_base_url", "home_banner", "home_banner_2", "home_banner_3", "roblox_banner", "google_client_id", "turnstile_site_key"]:
         if key in body and body[key] is not None:
             settings[key] = str(body[key]).strip()
     for sk_key in _SETTINGS_SECRET_KEYS:
