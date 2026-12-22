@@ -1508,11 +1508,16 @@ async def fulfill_bay2game_order(order: Dict[str, Any], is_reorder: bool = False
     finally:
         _bay2game_inflight_orders.discard(oid)
 
-VNGZZ_BASE_URL = "https://www.vngzz2game.site/api/v1"
+VNGZZ_BASE_URL = "https://api.topupfoxbot.com/v1"
+TOPUPFOX_API_KEY = (os.environ.get("TOPUPFOX_API_KEY") or "c2396f3951e9196b1388e9f205e927c40bce73cd03ede93d").strip()
+TOPUPFOX_API_SECRET = (os.environ.get("TOPUPFOX_API_SECRET") or "75b038715de5f5723295b5a72f33d6b73df2487b2b1d6ffa").strip()
 _vngzz_inflight_orders: set[str] = set()
 
 def _get_vngzz_api_key() -> str:
-    return (os.environ.get("VNGZZ_API_KEY") or "pwkCw4Sly7CIWLBLtajJP4LSZ7MC2k8O").strip()
+    return TOPUPFOX_API_KEY
+
+def _topupfox_headers() -> Dict[str, str]:
+    return {"X-API-Key": TOPUPFOX_API_KEY, "X-API-Secret": TOPUPFOX_API_SECRET, "Authorization": f"Bearer {TOPUPFOX_API_KEY}"}
 
 async def fulfill_vngzz_robux_order(order: Dict[str, Any]) -> Dict[str, Any]:
     """Fulfill Robux Send order via Vngzz2Game API with anti-duplicate protection."""
@@ -1545,9 +1550,9 @@ async def fulfill_vngzz_robux_order(order: Dict[str, Any]) -> Dict[str, Any]:
         }
         async with httpx.AsyncClient(timeout=20.0) as client:
             r = await client.post(
-                f"{VNGZZ_BASE_URL}/game/create_order",
+                f"{VNGZZ_BASE_URL}/orders",
                 json=payload,
-                headers={"X-API-Key": v_key, "Authorization": f"Bearer {v_key}"}
+                headers=_topupfox_headers()
             )
             try:
                 res = r.json()
@@ -6464,7 +6469,7 @@ async def get_public_packages(game: Optional[str] = None):
         v_key = _get_vngzz_api_key()
         try:
             async with httpx.AsyncClient(timeout=15.0) as client:
-                r = await client.get(f"{VNGZZ_BASE_URL}/game/products", params={"game_code": v_code}, headers={"X-API-Key": v_key})
+                r = await client.get(f"{VNGZZ_BASE_URL}/games/{v_code}", headers=_topupfox_headers())
                 prods = r.json().get("products") or []
                 for p in prods:
                     pid = str(p.get("product_code") or p.get("id") or "").strip()
@@ -6624,17 +6629,17 @@ async def check_player_id(request: Request):
         try:
             try:
                 async with httpx.AsyncClient(timeout=10.0) as client:
-                    r = await client.get(
-                        "https://www.vngzz2game.site/api/v1/game/check_id",
-                        params={"game": v_game, "userid": query, "serverid": zid, "api_key": vng_key},
-                        headers={"X-API-Key": vng_key, "Authorization": f"Bearer {vng_key}"}
+                    r = await client.post(
+                        f"{VNGZZ_BASE_URL}/games/{v_game}/lookup",
+                        json={"userid": query, "serverid": zid, "user_id": query, "server_id": zid},
+                        headers=_topupfox_headers()
                     )
             except FileNotFoundError:
                 async with httpx.AsyncClient(timeout=10.0) as client:
-                    r = await client.get(
-                        "https://www.vngzz2game.site/api/v1/game/check_id",
-                        params={"game": v_game, "userid": query, "serverid": zid, "api_key": vng_key},
-                        headers={"X-API-Key": vng_key, "Authorization": f"Bearer {vng_key}"}
+                    r = await client.post(
+                        f"{VNGZZ_BASE_URL}/games/{v_game}/lookup",
+                        json={"userid": query, "serverid": zid, "user_id": query, "server_id": zid},
+                        headers=_topupfox_headers()
                     )
                 try:
                     d = r.json()
@@ -11463,7 +11468,7 @@ async def admin_bay2game_get_packages(game_key: str):
         v_key = _get_vngzz_api_key()
         try:
             async with httpx.AsyncClient(timeout=15.0) as client:
-                r = await client.get(f"{VNGZZ_BASE_URL}/game/products", params={"game_code": v_code}, headers={"X-API-Key": v_key})
+                r = await client.get(f"{VNGZZ_BASE_URL}/games/{v_code}", headers=_topupfox_headers())
                 prods = r.json().get("products") or []
                 for p in prods:
                     pid = str(p.get("product_code") or p.get("id") or "").strip()
