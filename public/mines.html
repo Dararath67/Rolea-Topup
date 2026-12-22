@@ -36,7 +36,7 @@
       <div class="controls">
         <label style="font-size:13px;font-weight:700">Roblox ID: <input id="m-rbx" class="inp" type="text" placeholder="Username" style="width:120px"></label>
         <label style="font-size:13px;font-weight:700">Bet ($): <input id="m-bet" class="inp" type="number" min="0.10" step="0.10" value="0.25"></label>
-        <label style="font-size:13px;font-weight:700">Mines: <input id="m-mines" class="inp" type="number" min="5" max="20" value="8" style="width:70px"></label>
+        <label style="font-size:13px;font-weight:700">Mines: <input id="m-mines" class="inp" type="number" min="8" max="22" value="12" style="width:70px"></label>
         <button id="m-start" class="btn-p" onclick="startMines()">Start Game</button>
         <button id="m-cashout" class="btn-g" onclick="cashoutMines()" style="display:none">Cashout (1.00x)</button>
       </div>
@@ -62,7 +62,7 @@
       betAmt=Math.max(0.10,parseFloat(document.getElementById('m-bet').value)||0.25);
       if(!isSignedIn){document.getElementById('m-status').textContent='⚠️ សូម Sign In ជាមុនសិនដើម្បីលេង!';return;}
       if(currentBal<betAmt){document.getElementById('m-status').textContent='⚠️ ទឹកប្រាក់ក្នុង Wallet មិនគ្រប់គ្រាន់ទេ ($'+currentBal.toFixed(2)+')! សូមបញ្ចូលលុយជាមុនសិន។';return;}
-      mineCnt=Math.min(20,Math.max(5,parseInt(document.getElementById('m-mines').value)||8));
+      mineCnt=Math.min(22,Math.max(8,parseInt(document.getElementById('m-mines').value)||12));
       bombs=new Set(); while(bombs.size<mineCnt) bombs.add(Math.floor(Math.random()*25));
       active=true; opened=0; mult=1.0;
       document.getElementById('m-start').style.display='none';
@@ -82,7 +82,7 @@
         refreshBal();
       } else {
         btn.classList.add('gem'); btn.textContent='💎'; opened++;
-        mult = +(mult * (25 / (25 - mineCnt - opened + 1)) * 0.85).toFixed(2);
+        mult = +(mult * (25 / (25 - mineCnt - opened + 1)) * 0.70).toFixed(2);
         const co=document.getElementById('m-cashout'); co.disabled=false; co.textContent=`Cashout (${mult}x = $${(betAmt*mult).toFixed(2)})`;
         document.getElementById('m-status').textContent=`ឈ្នះ ${opened} ពេជ្រ • Multiplier: ${mult}x`;
       }

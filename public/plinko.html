@@ -38,13 +38,13 @@
       <div id="p-status" style="margin-top:10px;font-weight:700;font-size:14px;min-height:22px"></div>
       <canvas id="p-canvas" width="360" height="320"></canvas>
       <div class="slots">
-        <div class="slot hi">2x</div><div class="slot">0.8x</div><div class="slot">0.2x</div><div class="slot">0x</div><div class="slot">0.2x</div><div class="slot">0.8x</div><div class="slot hi">2x</div>
+        <div class="slot hi">1.5x</div><div class="slot">0.5x</div><div class="slot">0.1x</div><div class="slot">0x</div><div class="slot">0.1x</div><div class="slot">0.5x</div><div class="slot hi">1.5x</div>
       </div>
     </div>
   </div>
   <script src="/auth_wallet.js?v=20261110_v4"></script>
   <script>
-    const mults=[2,0.8,0.2,0,0.2,0.8,2];
+    const mults=[1.5,0.5,0.1,0,0.1,0.5,1.5];
     const cv=document.getElementById('p-canvas'), ctx=cv.getContext('2d');
     const pegs=[];
     for(let r=0;r<7;r++){
