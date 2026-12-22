@@ -6478,6 +6478,21 @@ async def get_games():
     en_map = bay2game_data.get("enabled_games", {})
     games.pop("b2g_vngzz_freefire_like", None)
     games.pop("b2g_vngzz_robux_send", None)
+    fox_map = {str(fg.get("code") or fg.get("game_code") or ""): fg for fg in (bay2game_data.get("fox_games") or []) if isinstance(fg, dict)}
+    for gk, is_on in en_map.items():
+        if gk.startswith("b2g_fox_") and is_on and gk not in games:
+            fc = gk[8:]
+            fg = fox_map.get(fc) or {}
+            games[gk] = {
+                "id": gk,
+                "name": str(fg.get("name") or fc),
+                "unit": "Top-up",
+                "category": "Games",
+                "logo": str(fg.get("image_url") or fg.get("logo") or fg.get("image") or "/media/robux-coin.svg"),
+                "enabled": True,
+                "provider": "vngzz",
+                "bay2game_game_code": fc,
+            }
     data, state = cache_aside_get("rolea:games:all", 300, lambda: {"ok": True, "games": games})
     return _cached_json_response(data, state)
 
