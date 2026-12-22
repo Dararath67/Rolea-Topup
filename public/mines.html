@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="km">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Robux Mines · Rolea Topup</title>
+  <link rel="icon" href="/favicon.png" type="image/png">
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    body{background:#f8fafc;color:#0f172a;font-family:'Plus Jakarta Sans','Noto Sans Khmer',sans-serif;margin:0;padding-bottom:80px}
+    .wrap{max-width:760px;margin:24px auto;padding:0 16px}
+    .card{background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:20px;box-shadow:0 10px 30px rgba(15,23,42,.06)}
+    .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;max-width:380px;margin:18px auto}
+    .cell{aspect-ratio:1;border-radius:12px;border:1.5px solid #cbd5e1;background:#f1f5f9;font-size:22px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s}
+    .cell:hover:not(:disabled){transform:translateY(-2px);border-color:#2563eb;background:#eff6ff}
+    .cell.gem{background:#dcfce7;border-color:#22c55e}
+    .cell.bomb{background:#fee2e2;border-color:#ef4444}
+    .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center;margin-bottom:14px}
+    .inp{padding:9px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;width:100px}
+    .btn-p{padding:10px 18px;border-radius:10px;border:none;background:#2563eb;color:#fff;font-weight:800;cursor:pointer}
+    .btn-g{padding:10px 18px;border-radius:10px;border:none;background:#10b981;color:#fff;font-weight:800;cursor:pointer}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <a href="/games" style="text-decoration:none;font-weight:700;color:#2563eb">← Mini-Games Hub</a>
+      <div id="m-bal" style="font-weight:800;color:#059669">Wallet: $0.00</div>
+    </div>
+    <div class="card">
+      <h2 style="margin:0 0 6px;text-align:center">Robux Mines</h2>
+      <p style="margin:0 0 16px;text-align:center;color:#64748b;font-size:13px">បើកប្រអប់យកពេជ្រ ជៀសគ្រាប់បែក! អាច Cashout ពេលណាក៏បាន</p>
+      <div class="controls">
+        <label style="font-size:13px;font-weight:700">Bet ($): <input id="m-bet" class="inp" type="number" min="0.10" step="0.10" value="0.25"></label>
+        <label style="font-size:13px;font-weight:700">Mines: <input id="m-mines" class="inp" type="number" min="1" max="15" value="3" style="width:70px"></label>
+        <button id="m-start" class="btn-p" onclick="startMines()">Start Game</button>
+        <button id="m-cashout" class="btn-g" onclick="cashoutMines()" style="display:none">Cashout (1.00x)</button>
+      </div>
+      <div id="m-status" style="text-align:center;font-weight:700;font-size:14px;min-height:22px;color:#0f172a"></div>
+      <div class="grid" id="m-grid"></div>
+    </div>
+  </div>
+  <script src="/auth_wallet.js?v=20261110_v4"></script>
+  <script>
+    let active=false, bombs=new Set(), opened=0, mult=1.0, betAmt=0.25, mineCnt=3;
+    async function refreshBal(){
+      try{const r=await fetch('/api/auth/me',{credentials:'include'});const j=await r.json();if(j&&j.ok&&j.user)document.getElementById('m-bal').textContent='Wallet: $'+Number(j.user.balance||0).toFixed(2);}catch(e){}
+    }
+    function buildGrid(){
+      const g=document.getElementById('m-grid'); g.innerHTML='';
+      for(let i=0;i<25;i++){
+        const b=document.createElement('button'); b.className='cell'; b.textContent='?'; b.disabled=!active;
+        b.onclick=()=>pickCell(i,b); g.appendChild(b);
+      }
+    }
+    function startMines(){
+      betAmt=Math.max(0.10,parseFloat(document.getElementById('m-bet').value)||0.25);
+      mineCnt=Math.min(15,Math.max(1,parseInt(document.getElementById('m-mines').value)||3));
+      bombs=new Set(); while(bombs.size<mineCnt) bombs.add(Math.floor(Math.random()*25));
+      active=true; opened=0; mult=1.0;
+      document.getElementById('m-start').style.display='none';
+      const co=document.getElementById('m-cashout'); co.style.display='inline-block'; co.disabled=true; co.textContent='Cashout (1.00x)';
+      document.getElementById('m-status').textContent='ចុចបើកប្រអប់ណាមួយ!';
+      buildGrid();
+    }
+    async function pickCell(idx, btn){
+      if(!active||btn.disabled)return;
+      btn.disabled=true;
+      if(bombs.has(idx)){
+        btn.classList.add('bomb'); btn.textContent='💣'; active=false;
+        document.getElementById('m-cashout').style.display='none';
+        document.getElementById('m-start').style.display='inline-block';
+        document.getElementById('m-status').textContent='💥 ប៉ះគ្រាប់បែកហើយ! ចាញ់ $'+betAmt.toFixed(2);
+        await fetch('/api/minigame/play',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({bet:betAmt,multiplier:0})});
+        refreshBal();
+      } else {
+        btn.classList.add('gem'); btn.textContent='💎'; opened++;
+        mult = +(mult * (25 / (25 - mineCnt - opened + 1))).toFixed(2);
+        const co=document.getElementById('m-cashout'); co.disabled=false; co.textContent=`Cashout (${mult}x = $${(betAmt*mult).toFixed(2)})`;
+        document.getElementById('m-status').textContent=`ឈ្នះ ${opened} ពេជ្រ • Multiplier: ${mult}x`;
+      }
+    }
+    async function cashoutMines(){
+      if(!active||opened===0)return;
+      active=false;
+      const r=await fetch('/api/minigame/play',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({bet:betAmt,multiplier:mult})});
+      const j=await r.json();
+      document.getElementById('m-cashout').style.display='none';
+      document.getElementById('m-start').style.display='inline-block';
+      document.getElementById('m-status').textContent=j.ok?`🎉 Cashout ជោគជ័យ! ឈ្នះ $${Number(j.win_amount||0).toFixed(2)}`:(j.error||'Error');
+      refreshBal();
+    }
+    buildGrid(); refreshBal();
+  </script>
+</body>
+</html>

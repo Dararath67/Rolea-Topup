@@ -13691,6 +13691,35 @@ async def admin_adjust_balance(request: Request):
 async def page_index():
     return FileResponse(PUBLIC_DIR / "index.html")
 
+@app.post("/api/minigame/play")
+async def minigame_play(request: Request):
+    u = get_user_from_req(request)
+    if not u:
+        return JSONResponse(status_code=401, content={"ok": False, "error": "Please sign in to play!"})
+    body = await request.json() if (await request.body()) else {}
+    try:
+        bet = round(float(body.get("bet") or 0), 2)
+        mult = max(0.0, min(50.0, float(body.get("multiplier") or 0)))
+    except Exception:
+        return JSONResponse(status_code=400, content={"ok": False, "error": "Invalid bet or multiplier"})
+    if bet < 0.10:
+        return JSONResponse(status_code=400, content={"ok": False, "error": "Minimum bet is $0.10"})
+    bal = round(float(u.get("balance") or 0), 2)
+    if bal < bet:
+        return JSONResponse(status_code=400, content={"ok": False, "error": "Insufficient Rolea Wallet balance"})
+    win_amt = round(bet * mult, 2)
+    u["balance"] = round(bal - bet + win_amt, 2)
+    save_users()
+    return {"ok": True, "balance": u["balance"], "win_amount": win_amt}
+
+@app.get("/mines")
+async def serve_mines():
+    return FileResponse(os.path.join(PUBLIC_DIR, "mines.html"))
+
+@app.get("/plinko")
+async def serve_plinko():
+    return FileResponse(os.path.join(PUBLIC_DIR, "plinko.html"))
+
 @app.get("/games")
 async def page_games():
     return FileResponse(PUBLIC_DIR / "index.html")
