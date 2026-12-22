@@ -1389,7 +1389,7 @@ def save_wallet_tx(): save_json(WALLET_TX_PATH, wallet_transactions)
 def save_flash_sale(): save_json(FLASH_SALE_PATH, flash_sale)
 
 BAY2GAME_PATH = DATA_DIR / "bay2game.json"
-BAY2GAME_BASE_URL = "https://api.bay2game.xyz/api"
+BAY2GAME_BASE_URL = "https://api.bay2game.com/api"
 bay2game_data: Dict[str, Any] = load_json(BAY2GAME_PATH, {
     "categories": [],
     "products": [],
