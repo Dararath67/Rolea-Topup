@@ -11314,27 +11314,30 @@ async def admin_bootstrap(request: Request):
 async def admin_bay2game_get_games():
     cats = list(bay2game_data.get("categories", []))
     enabled_map = dict(bay2game_data.get("enabled_games", {}))
-    # Include Vngzz2Game Free Fire Like & Robux Send in the catalog
-    if not any(c.get("game_code") == "vngzz_robux_send" for c in cats):
-        cats.insert(0, {
-            "game_code": "vngzz_robux_send",
-            "name": "Robux Send (Vngzz API)",
-            "image_url": "/media/roblox-blue-logo.png",
-            "api_source": "vngzz",
-            "game_fields": ["userid"]
-        })
-        if "b2g_vngzz_robux_send" not in enabled_map:
-            enabled_map["b2g_vngzz_robux_send"] = bool(games.get("roblox", {}).get("enabled", True))
-    if not any(c.get("game_code") == "vngzz_freefire_like" for c in cats):
-        cats.insert(0, {
-            "game_code": "vngzz_freefire_like",
-            "name": "Free Fire Like (Vngzz API)",
-            "image_url": "/media/freefire-thumb.svg",
-            "api_source": "vngzz",
-            "game_fields": ["userid"]
-        })
-        if "b2g_vngzz_freefire_like" not in enabled_map:
-            enabled_map["b2g_vngzz_freefire_like"] = bool(games.get("freefire_like", {}).get("enabled", False))
+    # Include TopupFoxBot games in API 2 catalog
+    fox_games = bay2game_data.get("fox_games") or []
+    if not fox_games:
+        try:
+            fg_res = await _fox_request("GET", "/games")
+            fg_list = fg_res.get("games") or fg_res.get("data") or (fg_res if isinstance(fg_res, list) else [])
+            if isinstance(fg_list, list) and fg_list:
+                fox_games = fg_list
+                bay2game_data["fox_games"] = fg_list
+                save_bay2game()
+        except Exception:
+            fox_games = []
+    for fg in fox_games:
+        fc = str((fg or {}).get("code") or (fg or {}).get("game_code") or "").strip()
+        if not fc:
+            continue
+        if not any(c.get("game_code") == f"fox_{fc}" for c in cats):
+            cats.append({
+                "game_code": f"fox_{fc}",
+                "name": str((fg or {}).get("name") or fc),
+                "image_url": str((fg or {}).get("image_url") or (fg or {}).get("icon") or "/media/robux-coin.svg"),
+                "api_source": "vngzz",
+                "game_fields": ["player_id"]
+            })
     return {
         "ok": True,
         "has_api_key": bool(_get_bay2game_api_key()),
