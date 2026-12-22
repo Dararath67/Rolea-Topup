@@ -24,7 +24,10 @@
 <body>
   <div class="wrap">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-      <a href="/games" style="text-decoration:none;font-weight:700;color:#2563eb">← Mini-Games Hub</a>
+      <a href="/games" style="display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-weight:800;color:#0f172a">
+        <img src="/media/rolea-logo.webp" alt="Rolea" style="width:28px;height:28px;border-radius:8px;object-fit:cover">
+        <span>← Rolea Mini-Games</span>
+      </a>
       <div id="m-bal" style="font-weight:800;color:#059669">Wallet: $0.00</div>
     </div>
     <div class="card">
@@ -32,7 +35,7 @@
       <p style="margin:0 0 16px;text-align:center;color:#64748b;font-size:13px">បើកប្រអប់យកពេជ្រ ជៀសគ្រាប់បែក! អាច Cashout ពេលណាក៏បាន</p>
       <div class="controls">
         <label style="font-size:13px;font-weight:700">Bet ($): <input id="m-bet" class="inp" type="number" min="0.10" step="0.10" value="0.25"></label>
-        <label style="font-size:13px;font-weight:700">Mines: <input id="m-mines" class="inp" type="number" min="1" max="15" value="3" style="width:70px"></label>
+        <label style="font-size:13px;font-weight:700">Mines: <input id="m-mines" class="inp" type="number" min="3" max="18" value="5" style="width:70px"></label>
         <button id="m-start" class="btn-p" onclick="startMines()">Start Game</button>
         <button id="m-cashout" class="btn-g" onclick="cashoutMines()" style="display:none">Cashout (1.00x)</button>
       </div>
@@ -78,7 +81,7 @@
         refreshBal();
       } else {
         btn.classList.add('gem'); btn.textContent='💎'; opened++;
-        mult = +(mult * (25 / (25 - mineCnt - opened + 1))).toFixed(2);
+        mult = +(mult * (25 / (25 - mineCnt - opened + 1)) * 0.92).toFixed(2);
         const co=document.getElementById('m-cashout'); co.disabled=false; co.textContent=`Cashout (${mult}x = $${(betAmt*mult).toFixed(2)})`;
         document.getElementById('m-status').textContent=`ឈ្នះ ${opened} ពេជ្រ • Multiplier: ${mult}x`;
       }
