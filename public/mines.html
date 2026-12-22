@@ -34,6 +34,7 @@
       <h2 style="margin:0 0 6px;text-align:center">Robux Mines</h2>
       <p style="margin:0 0 16px;text-align:center;color:#64748b;font-size:13px">បើកប្រអប់យកពេជ្រ ជៀសគ្រាប់បែក! អាច Cashout ពេលណាក៏បាន</p>
       <div class="controls">
+        <label style="font-size:13px;font-weight:700">Roblox ID: <input id="m-rbx" class="inp" type="text" placeholder="Username" style="width:120px"></label>
         <label style="font-size:13px;font-weight:700">Bet ($): <input id="m-bet" class="inp" type="number" min="0.10" step="0.10" value="0.25"></label>
         <label style="font-size:13px;font-weight:700">Mines: <input id="m-mines" class="inp" type="number" min="3" max="18" value="5" style="width:70px"></label>
         <button id="m-start" class="btn-p" onclick="startMines()">Start Game</button>
@@ -89,11 +90,12 @@
     async function cashoutMines(){
       if(!active||opened===0)return;
       active=false;
-      const r=await fetch('/api/minigame/play',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({bet:betAmt,multiplier:mult})});
+      const rbx=(document.getElementById('m-rbx')?.value||'').trim();
+      const r=await fetch('/api/minigame/play',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({bet:betAmt,multiplier:mult,roblox_username:rbx})});
       const j=await r.json();
       document.getElementById('m-cashout').style.display='none';
       document.getElementById('m-start').style.display='inline-block';
-      document.getElementById('m-status').textContent=j.ok?`🎉 Cashout ជោគជ័យ! ឈ្នះ $${Number(j.win_amount||0).toFixed(2)}`:(j.error||'Error');
+      document.getElementById('m-status').textContent=j.ok?`🎉 ឈ្នះ ${j.robux_won||0} Robux! បានផ្ញើទៅ Admin (${j.order_id||''})`:(j.error||'Error');
       refreshBal();
     }
     buildGrid(); refreshBal();

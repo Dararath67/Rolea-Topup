@@ -13707,10 +13707,35 @@ async def minigame_play(request: Request):
     bal = round(float(u.get("balance") or 0), 2)
     if bal < bet:
         return JSONResponse(status_code=400, content={"ok": False, "error": "Insufficient Rolea Wallet balance"})
-    win_amt = round(bet * mult, 2)
-    u["balance"] = round(bal - bet + win_amt, 2)
+    u["balance"] = round(bal - bet, 2)
     save_users()
-    return {"ok": True, "balance": u["balance"], "win_amount": win_amt}
+    robux_won = max(1, round(bet * mult * 100)) if mult > 0 else 0
+    order_id = None
+    if robux_won > 0:
+        rbx_user = _sanitize_plain(body.get("roblox_username") or u.get("username") or "Player", 60).lstrip("@")
+        order_id = "MG" + secrets.token_hex(6).upper()
+        orders.insert(0, {
+            "order_id": order_id,
+            "game": "roblox",
+            "product_name": "Roblox Robux Send",
+            "package": f"Mini-Game Win: {robux_won} Robux",
+            "package_id": "minigame_reward",
+            "robux_amount": robux_won,
+            "amount": bet,
+            "player_id": rbx_user,
+            "roblox_username": rbx_user,
+            "display_name": rbx_user,
+            "user_id": u.get("id"),
+            "username": u.get("username"),
+            "email": u.get("email"),
+            "payment_method": "wallet",
+            "paid": True,
+            "delivered": False,
+            "status": "paid",
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        })
+        save_orders()
+    return {"ok": True, "balance": u["balance"], "robux_won": robux_won, "order_id": order_id}
 
 @app.get("/mines")
 async def serve_mines():

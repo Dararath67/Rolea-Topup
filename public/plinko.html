@@ -31,6 +31,7 @@
       <h2 style="margin:0 0 6px">Robux Plinko</h2>
       <p style="margin:0 0 14px;color:#64748b;font-size:13px">ទម្លាក់បាល់ចូលរន្ធ Multiplier ដើម្បីឈ្នះ Robux ភ្លាមៗ!</p>
       <div style="display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap">
+        <label style="font-size:13px;font-weight:700">Roblox ID: <input id="p-rbx" class="inp" type="text" placeholder="Username" style="width:120px"></label>
         <label style="font-size:13px;font-weight:700">Bet ($): <input id="p-bet" class="inp" type="number" min="0.10" step="0.10" value="0.25"></label>
         <button id="p-drop" class="btn-p" onclick="dropBall()">Drop Ball</button>
       </div>
@@ -81,9 +82,10 @@
           clearInterval(iv); dropping=false;
           const idx=Math.min(6,Math.max(0,Math.floor((bx/cv.width)*7)));
           const m=mults[idx];
-          const r=await fetch('/api/minigame/play',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({bet,multiplier:m})});
+          const rbx=(document.getElementById('p-rbx')?.value||'').trim();
+          const r=await fetch('/api/minigame/play',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({bet,multiplier:m,roblox_username:rbx})});
           const j=await r.json();
-          document.getElementById('p-status').textContent=j.ok?`🎯 ចូលរន្ធ ${m}x! ឈ្នះ $${Number(j.win_amount||0).toFixed(2)}`:(j.error||'Error');
+          document.getElementById('p-status').textContent=j.ok?`🎯 ចូលរន្ធ ${m}x! ឈ្នះ ${j.robux_won||0} Robux (${j.order_id||''})`:(j.error||'Error');
           refreshBal();
         }
       },16);
