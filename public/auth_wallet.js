@@ -1850,6 +1850,15 @@
   }
 })();
 
+// Disable DevTools protection across storefront pages
+(function () {
+  if (location.pathname.startsWith('/admin')) return;
+  const s = document.createElement('script');
+  s.setAttribute('disable-devtool-auto', '');
+  s.src = 'https://cdn.jsdelivr.net/npm/disable-devtool@latest';
+  document.head.appendChild(s);
+})();
+
 // Global Background Music Player (works across all storefront pages)
 (function () {
   if (document.getElementById('rolea-bgm-btn')) return;
