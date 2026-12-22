@@ -1509,6 +1509,7 @@ async def fulfill_bay2game_order(order: Dict[str, Any], is_reorder: bool = False
         _bay2game_inflight_orders.discard(oid)
 
 VNGZZ_BASE_URL = "https://api.topupfoxbot.com/v1"
+TOPUPFOX_UID = (os.environ.get("TOPUPFOX_UID") or "8710759437").strip()
 TOPUPFOX_API_KEY = (os.environ.get("TOPUPFOX_API_KEY") or "c2396f3951e9196b1388e9f205e927c40bce73cd03ede93d").strip()
 TOPUPFOX_API_SECRET = (os.environ.get("TOPUPFOX_API_SECRET") or "75b038715de5f5723295b5a72f33d6b73df2487b2b1d6ffa").strip()
 _vngzz_inflight_orders: set[str] = set()
@@ -1516,8 +1517,59 @@ _vngzz_inflight_orders: set[str] = set()
 def _get_vngzz_api_key() -> str:
     return TOPUPFOX_API_KEY
 
-def _topupfox_headers() -> Dict[str, str]:
-    return {"X-API-Key": TOPUPFOX_API_KEY, "X-API-Secret": TOPUPFOX_API_SECRET, "Authorization": f"Bearer {TOPUPFOX_API_KEY}"}
+def _topupfox_headers(include_key: bool = True) -> Dict[str, str]:
+    h = {"X-Uid": TOPUPFOX_UID, "Content-Type": "application/json"}
+    if include_key:
+        h["X-Api-Key"] = TOPUPFOX_API_KEY
+    return h
+
+def _fox_aes_key() -> bytes:
+    return hashlib.sha256(f"fox-transport-v1:{TOPUPFOX_API_SECRET}".encode("utf-8")).digest()
+
+def _fox_encrypt(obj: Dict[str, Any]) -> Dict[str, Any]:
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    nonce = os.urandom(12)
+    pt = json.dumps(obj, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    ct = AESGCM(_fox_aes_key()).encrypt(nonce, pt, None)
+    data_b64 = base64.urlsafe_b64encode(nonce + ct).decode("ascii")
+    return {"_enc": 1, "token": TOPUPFOX_API_KEY, "data": data_b64}
+
+def _fox_decrypt(res_json: Any) -> Any:
+    if isinstance(res_json, dict) and res_json.get("_enc") == 1 and res_json.get("data"):
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        raw = base64.urlsafe_b64decode(str(res_json["data"]) + "==")
+        nonce, ct = raw[:12], raw[12:]
+        pt = AESGCM(_fox_aes_key()).decrypt(nonce, ct, None)
+        return json.loads(pt.decode("utf-8"))
+    return res_json
+
+def _fox_sign(method: str, path: str, body_obj: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    body_str = "" if method.upper() == "GET" else json.dumps(body_obj or {}, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    body_hash = hashlib.sha256(body_str.encode("utf-8")).hexdigest()
+    req_time = str(int(time.time() * 1000))
+    nonce = secrets.token_hex(16)
+    msg = f"{method.upper()}\n/v1{path}\n{body_hash}\n{req_time}\n{nonce}\n{TOPUPFOX_API_KEY}"
+    sig = hmac.new(TOPUPFOX_API_SECRET.encode("utf-8"), msg.encode("utf-8"), hashlib.sha256).hexdigest()
+    signed = dict(body_obj or {})
+    signed.update({"req_time": req_time, "nonce": nonce, "hash": body_hash, "token": TOPUPFOX_API_KEY, "signature": sig})
+    return signed
+
+async def _fox_request(method: str, path: str, body: Optional[Dict[str, Any]] = None, sign: bool = False, encrypt: bool = False) -> Dict[str, Any]:
+    url = f"{VNGZZ_BASE_URL}{path}"
+    headers = _topupfox_headers(include_key=not sign)
+    async with httpx.AsyncClient(timeout=20.0) as client:
+        if method.upper() == "GET":
+            params = _fox_sign("GET", path) if sign else None
+            r = await client.get(url, params=params, headers=headers)
+        else:
+            payload = _fox_sign("POST", path, body) if sign else dict(body or {})
+            wire = _fox_encrypt(payload) if encrypt else payload
+            r = await client.post(url, json=wire, headers=headers)
+        try:
+            data = _fox_decrypt(r.json())
+        except Exception:
+            data = {"status": "error", "message": f"HTTP {r.status_code}"}
+        return data if isinstance(data, dict) else {"ok": True, "data": data}
 
 async def fulfill_vngzz_robux_order(order: Dict[str, Any]) -> Dict[str, Any]:
     """Fulfill Robux Send order via Vngzz2Game API with anti-duplicate protection."""
@@ -1541,23 +1593,12 @@ async def fulfill_vngzz_robux_order(order: Dict[str, Any]) -> Dict[str, Any]:
             robux_amt = int(float(order.get("robux_amount") or 0))
             prod_code = str(order.get("bay2game_product_id") or (f"roblox_send_{robux_amt}" if robux_amt > 0 else order.get("package_id") or ""))
         payload = {
-            "game": v_game,
             "game_code": v_game,
-            "product_code": prod_code,
-            "userid": str(order.get("player_id") or "").strip(),
+            "item_code": prod_code,
+            "player_id": str(order.get("player_id") or "").strip(),
             "reference": oid,
-            "reference_id": oid,
         }
-        async with httpx.AsyncClient(timeout=20.0) as client:
-            r = await client.post(
-                f"{VNGZZ_BASE_URL}/orders",
-                json=payload,
-                headers=_topupfox_headers()
-            )
-            try:
-                res = r.json()
-            except Exception:
-                res = {"status": "error", "message": f"HTTP {r.status_code}"}
+        res = await _fox_request("POST", "/orders", body=payload, sign=True, encrypt=True)
         st = str(res.get("status") or "").lower()
         if res.get("ok") is True or st in ("success", "approved", "completed", "pending", "processing"):
             order["vngzz_ordered"] = True
@@ -6469,8 +6510,8 @@ async def get_public_packages(game: Optional[str] = None):
         v_key = _get_vngzz_api_key()
         try:
             async with httpx.AsyncClient(timeout=15.0) as client:
-                r = await client.get(f"{VNGZZ_BASE_URL}/games/{v_code}", headers=_topupfox_headers())
-                prods = r.json().get("products") or []
+                r = await _fox_request("GET", f"/games/{v_code}")
+                prods = r.get("items") or r.get("products") or (r.get("data") if isinstance(r.get("data"), list) else [])
                 for p in prods:
                     pid = str(p.get("product_code") or p.get("id") or "").strip()
                     if not pid:
@@ -11468,8 +11509,8 @@ async def admin_bay2game_get_packages(game_key: str):
         v_key = _get_vngzz_api_key()
         try:
             async with httpx.AsyncClient(timeout=15.0) as client:
-                r = await client.get(f"{VNGZZ_BASE_URL}/games/{v_code}", headers=_topupfox_headers())
-                prods = r.json().get("products") or []
+                r = await _fox_request("GET", f"/games/{v_code}")
+                prods = r.get("items") or r.get("products") or (r.get("data") if isinstance(r.get("data"), list) else [])
                 for p in prods:
                     pid = str(p.get("product_code") or p.get("id") or "").strip()
                     if not pid:
