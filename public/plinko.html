@@ -53,13 +53,18 @@
       pegs.forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,4,0,Math.PI*2);ctx.fill();});
       if(ball){ctx.fillStyle='#38bdf8';ctx.beginPath();ctx.arc(ball.x,ball.y,8,0,Math.PI*2);ctx.fill();}
     }
+    let currentBal=0, isSignedIn=false;
     async function refreshBal(){
-      try{const r=await fetch('/api/auth/me',{credentials:'include'});const j=await r.json();if(j&&j.ok&&j.user)document.getElementById('p-bal').textContent='Wallet: $'+Number(j.user.balance||0).toFixed(2);}catch(e){}
+      try{const r=await fetch('/api/auth/me',{credentials:'include'});const j=await r.json();if(j&&j.ok&&j.user){isSignedIn=true;currentBal=Number(j.user.balance||0);document.getElementById('p-bal').textContent='Wallet: $'+currentBal.toFixed(2);}else{isSignedIn=false;currentBal=0;}}catch(e){isSignedIn=false;}
     }
     let dropping=false;
-    function dropBall(){
-      if(dropping)return; dropping=true;
+    async function dropBall(){
+      if(dropping)return;
+      await refreshBal();
       const bet=Math.max(0.10,parseFloat(document.getElementById('p-bet').value)||0.25);
+      if(!isSignedIn){document.getElementById('p-status').textContent='⚠️ សូម Sign In ជាមុនសិនដើម្បីលេង!';return;}
+      if(currentBal<bet){document.getElementById('p-status').textContent='⚠️ ទឹកប្រាក់ក្នុង Wallet មិនគ្រប់គ្រាន់ទេ ($'+currentBal.toFixed(2)+')! សូមបញ្ចូលលុយជាមុនសិន។';return;}
+      dropping=true;
       let bx=cv.width/2+(Math.random()-0.5)*16, by=14, vx=0, vy=2;
       const iv=setInterval(async()=>{
         vy+=0.35; bx+=vx; by+=vy;

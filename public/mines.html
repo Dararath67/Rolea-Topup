@@ -42,9 +42,9 @@
   </div>
   <script src="/auth_wallet.js?v=20261110_v4"></script>
   <script>
-    let active=false, bombs=new Set(), opened=0, mult=1.0, betAmt=0.25, mineCnt=3;
+    let active=false, bombs=new Set(), opened=0, mult=1.0, betAmt=0.25, mineCnt=3, currentBal=0, isSignedIn=false;
     async function refreshBal(){
-      try{const r=await fetch('/api/auth/me',{credentials:'include'});const j=await r.json();if(j&&j.ok&&j.user)document.getElementById('m-bal').textContent='Wallet: $'+Number(j.user.balance||0).toFixed(2);}catch(e){}
+      try{const r=await fetch('/api/auth/me',{credentials:'include'});const j=await r.json();if(j&&j.ok&&j.user){isSignedIn=true;currentBal=Number(j.user.balance||0);document.getElementById('m-bal').textContent='Wallet: $'+currentBal.toFixed(2);}else{isSignedIn=false;currentBal=0;}}catch(e){isSignedIn=false;}
     }
     function buildGrid(){
       const g=document.getElementById('m-grid'); g.innerHTML='';
@@ -53,8 +53,11 @@
         b.onclick=()=>pickCell(i,b); g.appendChild(b);
       }
     }
-    function startMines(){
+    async function startMines(){
+      await refreshBal();
       betAmt=Math.max(0.10,parseFloat(document.getElementById('m-bet').value)||0.25);
+      if(!isSignedIn){document.getElementById('m-status').textContent='⚠️ សូម Sign In ជាមុនសិនដើម្បីលេង!';return;}
+      if(currentBal<betAmt){document.getElementById('m-status').textContent='⚠️ ទឹកប្រាក់ក្នុង Wallet មិនគ្រប់គ្រាន់ទេ ($'+currentBal.toFixed(2)+')! សូមបញ្ចូលលុយជាមុនសិន។';return;}
       mineCnt=Math.min(15,Math.max(1,parseInt(document.getElementById('m-mines').value)||3));
       bombs=new Set(); while(bombs.size<mineCnt) bombs.add(Math.floor(Math.random()*25));
       active=true; opened=0; mult=1.0;
