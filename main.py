@@ -11511,8 +11511,8 @@ async def admin_bay2game_toggle(request: Request):
 @app.get("/api/admin/bay2game/packages/{game_key}")
 async def admin_bay2game_get_packages(game_key: str):
     g_pkgs = [p for p in packages if p.get("game") == game_key]
-    if not g_pkgs and game_key in ("b2g_vngzz_robux_send", "b2g_vngzz_freefire_like"):
-        v_code = "robux_send" if "robux" in game_key else "fflikes"
+    if not g_pkgs and (game_key.startswith("b2g_fox_") or game_key in ("b2g_vngzz_robux_send", "b2g_vngzz_freefire_like")):
+        v_code = game_key[8:] if game_key.startswith("b2g_fox_") else ("robux_send" if "robux" in game_key else "fflikes")
         v_key = _get_vngzz_api_key()
         try:
             async with httpx.AsyncClient(timeout=15.0) as client:
