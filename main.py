@@ -6483,12 +6483,13 @@ async def get_games():
         if gk.startswith("b2g_fox_") and is_on and gk not in games:
             fc = gk[8:]
             fg = fox_map.get(fc) or {}
+            logo_url = "/media/roblox-send-fox.jpg" if "roblox_send" in fc.lower() else str(fg.get("image_url") or fg.get("logo") or fg.get("image") or "/media/robux-coin.svg")
             games[gk] = {
                 "id": gk,
                 "name": str(fg.get("name") or fc),
                 "unit": "Top-up",
                 "category": "Games",
-                "logo": str(fg.get("image_url") or fg.get("logo") or fg.get("image") or "/media/robux-coin.svg"),
+                "logo": logo_url,
                 "enabled": True,
                 "provider": "vngzz",
                 "bay2game_game_code": fc,
