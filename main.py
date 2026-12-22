@@ -6476,30 +6476,8 @@ async def get_public_settings():
 @app.get("/api/games")
 async def get_games():
     en_map = bay2game_data.get("enabled_games", {})
-    if en_map.get("b2g_vngzz_freefire_like") and "b2g_vngzz_freefire_like" not in games:
-        games["b2g_vngzz_freefire_like"] = {
-            "id": "b2g_vngzz_freefire_like",
-            "name": "Free Fire Like",
-            "unit": "Likes",
-            "category": "Games",
-            "logo": "/media/freefire-thumb.svg",
-            "enabled": True,
-            "provider": "vngzz",
-            "bay2game_game_code": "fflikes",
-        }
-    if en_map.get("b2g_vngzz_robux_send") and "b2g_vngzz_robux_send" not in games:
-        games["b2g_vngzz_robux_send"] = {
-            "id": "b2g_vngzz_robux_send",
-            "name": "Robux Send (API)",
-            "unit": "Robux",
-            "category": "Games",
-            "logo": "/media/robux-send-api.png",
-            "enabled": True,
-            "provider": "vngzz",
-            "bay2game_game_code": "robux_send",
-        }
-    if "b2g_vngzz_robux_send" in games and games["b2g_vngzz_robux_send"].get("logo") in ("/media/robux-coin.svg", "/media/roblox-blue-logo.png"):
-        games["b2g_vngzz_robux_send"]["logo"] = "/media/robux-send-api.png"
+    games.pop("b2g_vngzz_freefire_like", None)
+    games.pop("b2g_vngzz_robux_send", None)
     data, state = cache_aside_get("rolea:games:all", 300, lambda: {"ok": True, "games": games})
     return _cached_json_response(data, state)
 
