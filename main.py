@@ -11330,11 +11330,15 @@ async def admin_bay2game_get_games():
         fc = str((fg or {}).get("code") or (fg or {}).get("game_code") or "").strip()
         if not fc:
             continue
+        b2g_logo_map = {str(c.get("game_code") or "").lower(): c.get("image_url") for c in cats if c.get("image_url")}
         if not any(c.get("game_code") == f"fox_{fc}" for c in cats):
+            fg_img = str((fg or {}).get("image_url") or (fg or {}).get("logo") or (fg or {}).get("image") or (fg or {}).get("icon") or (fg or {}).get("thumbnail") or "").strip()
+            if not fg_img:
+                fg_img = b2g_logo_map.get(fc.lower()) or next((v for k, v in b2g_logo_map.items() if k and (k in fc.lower() or fc.lower() in k)), "") or "/media/robux-coin.svg"
             cats.append({
                 "game_code": f"fox_{fc}",
                 "name": str((fg or {}).get("name") or fc),
-                "image_url": str((fg or {}).get("image_url") or (fg or {}).get("icon") or "/media/robux-coin.svg"),
+                "image_url": fg_img,
                 "api_source": "vngzz",
                 "game_fields": ["player_id"]
             })
