@@ -1585,7 +1585,10 @@ async def fulfill_vngzz_robux_order(order: Dict[str, Any]) -> Dict[str, Any]:
     try:
         v_key = _get_vngzz_api_key()
         g_key = str(order.get("game") or "roblox").lower()
-        if "like" in g_key or "freefire" in g_key:
+        if g_key.startswith("b2g_fox_"):
+            v_game = g_key[8:]
+            prod_code = str(order.get("bay2game_product_id") or order.get("package_id") or "")
+        elif "like" in g_key or "freefire" in g_key:
             v_game = "fflikes"
             prod_code = str(order.get("bay2game_product_id") or order.get("package_id") or "")
         else:
@@ -1609,7 +1612,7 @@ async def fulfill_vngzz_robux_order(order: Dict[str, Any]) -> Dict[str, Any]:
             save_orders()
             await _send_bay2game_tg_alert(order, "success")
             return {"ok": True, "vngzz_order_id": order["vngzz_order_id"]}
-        order["vngzz_error"] = str(res.get("message") or res.get("error") or f"Vngzz2Game order failed: {res}")
+        order["vngzz_error"] = str(res.get("message") or res.get("detail") or res.get("error") or f"TopupFox order failed: {res}")
         save_orders()
         await _send_bay2game_tg_alert(order, "failed", order["vngzz_error"])
         return {"ok": False, "error": order["vngzz_error"]}
@@ -1651,10 +1654,15 @@ async def _send_bay2game_tg_alert(order: Dict[str, Any], state: str, err_msg: st
         tg_payload: Dict[str, Any] = {"chat_id": chat_id, "text": msg, "parse_mode": "HTML"}
         if state in ("failed", "insufficient_balance") and oid:
             tg_payload["reply_markup"] = {
-                "inline_keyboard": [[
-                    {"text": "🔄 Reorder (API)", "callback_data": f"b2g_reorder:{oid}"},
-                    {"text": "❌ Reject & Refund", "callback_data": f"reject:{oid}"}
-                ]]
+                "inline_keyboard": [
+                    [
+                        {"text": "🔄 Reorder (API)", "callback_data": f"b2g_reorder:{oid}"},
+                        {"text": "❌ Reject & Refund", "callback_data": f"reject:{oid}"}
+                    ],
+                    [
+                        {"text": "✅ Complete", "callback_data": f"complete:{oid}"}
+                    ]
+                ]
             }
         async with httpx.AsyncClient(timeout=10.0) as client:
             await client.post(
