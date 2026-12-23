@@ -8653,7 +8653,7 @@ async function saveBay2GamePrice(pkgId, btnEl) {
 }
 
 async function deleteOrderById(orderId) {
-  if (!confirm(`Delete order ${orderId}?`)) return;
+  if (!(await adminDialog.confirm('Delete Order?', `Are you sure you want to delete order ${orderId}?`, 'danger', 'Delete'))) return;
   try {
     const r = await fetch(`/api/admin/orders/${encodeURIComponent(orderId)}/delete`, { method: 'POST', credentials: 'include' });
     const j = await r.json();
