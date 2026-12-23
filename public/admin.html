@@ -3647,9 +3647,10 @@
       <div class="card-panel">
         <div class="panel-header">
           <div class="panel-title">
-            <h3>Customer Accounts & Wallets</h3>
-            <span>Registered customer balances, total lifetime orders, and balance adjustment</span>
+            <h3>Customer Accounts &amp; Wallets</h3>
+            <span id="users-subtitle">Registered customer balances, total lifetime orders, and balance adjustment</span>
           </div>
+          <input type="text" id="users-search-inp" placeholder="Search username or email..." oninput="window._usersPage=1;renderAdminUsers(allUsers);" style="padding:8px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:13px;min-width:220px">
         </div>
 
         <div style="overflow-x:auto">
@@ -5901,7 +5902,7 @@ function renderPromos(promos) {
         </div>
       </td>
     </tr>
-  `).join('');
+  `).join('') + pagHtml;
 }
 
 function generateRandomPromoCode(prefix = 'ROLEA') {
@@ -6264,14 +6265,36 @@ async function saveFlashSaleConfig() {
 let allUsers = [];
 
 function renderAdminUsers(users) {
-  allUsers = users || [];
+  if (users) allUsers = users;
   const tbody = document.getElementById('users-tbody');
   if (!tbody) return;
-  if (!allUsers.length) {
-    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;color:#64748b">No customer accounts registered yet.</td></tr>';
+  const q = (document.getElementById('users-search-inp')?.value || '').trim().toLowerCase();
+  const filtered = (allUsers || []).filter(u => !q || String(u.username || '').toLowerCase().includes(q) || String(u.email || '').toLowerCase().includes(q));
+  const perPage = 10;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+  window._usersPage = Math.min(totalPages, Math.max(1, window._usersPage || 1));
+  const startIdx = (window._usersPage - 1) * perPage;
+  const visibleUsers = filtered.slice(startIdx, startIdx + perPage);
+  const subEl = document.getElementById('users-subtitle');
+  if (subEl) subEl.textContent = `Page ${window._usersPage} of ${totalPages} • Showing ${visibleUsers.length} of ${filtered.length} users`;
+  if (!filtered.length) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;color:#64748b">No customer accounts found.</td></tr>';
     return;
   }
-  tbody.innerHTML = allUsers.map(u => `
+  let pagHtml = '';
+  if (totalPages > 1) {
+    let btns = `<button type="button" class="btn-top" style="padding:6px 10px;font-size:12px" ${window._usersPage <= 1 ? 'disabled' : ''} onclick="window._usersPage--;renderAdminUsers();">«</button>`;
+    for (let p = 1; p <= totalPages; p++) {
+      if (p === 1 || p === totalPages || Math.abs(p - window._usersPage) <= 1) {
+        btns += `<button type="button" class="btn-top ${p === window._usersPage ? 'primary' : ''}" style="padding:6px 11px;font-size:12px;font-weight:700" onclick="window._usersPage=${p};renderAdminUsers();">${p}</button>`;
+      } else if (Math.abs(p - window._usersPage) === 2) {
+        btns += `<span style="padding:0 4px;color:#94a3b8">...</span>`;
+      }
+    }
+    btns += `<button type="button" class="btn-top" style="padding:6px 10px;font-size:12px" ${window._usersPage >= totalPages ? 'disabled' : ''} onclick="window._usersPage++;renderAdminUsers();">»</button>`;
+    pagHtml = `<tr><td colspan="6" style="text-align:center;padding:12px"><div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;align-items:center">${btns}</div></td></tr>`;
+  }
+  tbody.innerHTML = visibleUsers.map(u => `
     <tr>
       <td><b style="font-size:14px;color:#0f172a">${escHtml(u.username)}</b>${u.wallet_frozen ? ' <span style="background:#fee2e2;color:#b91c1c;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:999px">FROZEN</span>' : ''}</td>
       <td style="color:#64748b">${escHtml(u.email || '—')}</td>
@@ -6295,7 +6318,7 @@ function renderAdminUsers(users) {
         </div>
       </td>
     </tr>
-  `).join('');
+  `).join('') + pagHtml;
 }
 
 function openEditUserModal(id, username, email) {
@@ -6423,7 +6446,7 @@ async function loadProfitAnalytics() {
           <td style="font-weight:800;color:${Number(p.profit) >= 0 ? '#059669' : '#dc2626'}">+$${Number(p.profit || 0).toFixed(2)}</td>
           <td><span style="font-weight:700;font-size:11.5px;color:#047857;background:#d1fae5;padding:3px 7px;border-radius:6px">${Number(p.margin_pct || 0).toFixed(1)}%</span></td>
         </tr>
-      `).join('');
+      `).join('') + pagHtml;
     }
   } catch (err) {
     console.warn('Failed to load profit analytics:', err);
@@ -7202,7 +7225,7 @@ async function loadWafData() {
           </div>
         </td>
       </tr>
-    `).join('');
+    `).join('') + pagHtml;
   } catch (_) {}
 }
 
@@ -7398,7 +7421,7 @@ async function loadSecurityData() {
             <td style="font-family:var(--font-mono)">${escHtml(a.ip || '-')}</td>
             <td style="color:#64748b">${escHtml(a.details || '')}</td>
           </tr>
-        `).join('');
+        `).join('') + pagHtml;
       }
     }
 
